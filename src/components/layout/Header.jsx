@@ -14,8 +14,6 @@ export default function Header() {
           <span className="font-brand text-base sm:text-lg md:text-xl tracking-[0.12em] text-heading group-hover:text-gold transition-colors whitespace-nowrap">
             {event.wordmark}
           </span>
-          <span className="h-4 w-px bg-violet/30 hidden sm:block" />
-          <span className="font-body text-[11px] font-medium uppercase tracking-[0.16em] text-gold hidden sm:block">{event.organiser}</span>
         </a>
         <nav aria-label="Main" className="hidden lg:flex items-center gap-10">
           {links.map((l) => (

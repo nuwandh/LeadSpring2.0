@@ -39,7 +39,7 @@ export const stats = [
 ]
 
 export const about = {
-  tag: 'A1 / ABOUT',
+  tag: 'ABOUT',
   statement: 'Great leaders do not wait for their turn. They create the momentum.',
   pillars: [
     { title: 'Inspire', text: 'Igniting vision and purpose across campuses.' },
@@ -50,10 +50,10 @@ export const about = {
 
 export const sections = {
   speakers: { tag: 'SPEAKERS', before: '', gold: 'Voices', after: 'worth following', sub: 'More speakers will be revealed soon.' },
-  schedule: { tag: 'B2 / SCHEDULE', before: 'The', gold: 'Three', after: 'Phases' },
-  partners: { tag: 'C3 / PARTNERS', before: 'Sponsors will be', gold: 'announced', after: 'soon', cta: 'Become a sponsor' },
-  faq: { tag: 'D4 / FAQ', before: 'Frequently Asked', gold: 'Questions', after: '' },
-  register: { tag: 'E5 / REGISTRATION', before: 'Secure Your', gold: 'Seat', after: '', sub: 'Register for the LEADSPRING 2.0 Webinar Series.' },
+  schedule: { tag: 'SCHEDULE', before: 'The', gold: 'Three', after: 'Phases' },
+  partners: { tag: 'PARTNERS', before: 'Sponsors will be', gold: 'announced', after: 'soon', cta: 'Become a sponsor' },
+  faq: { tag: 'FAQ', before: 'Frequently Asked', gold: 'Questions', after: '' },
+  register: { tag: 'REGISTRATION', before: 'Secure Your', gold: 'Seat', after: '', sub: 'Register for the LEADSPRING 2.0 Webinar Series.' },
 }
 
 export const mystery = { title: 'Next speaker to be revealed', note: 'Stay tuned' }
