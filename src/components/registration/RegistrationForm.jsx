@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CAMPUSES, YEARS, FIELD_ORDER, emptyValues, validateField, validateAll, cleanValues } from '../../lib/validation.js'
 import { submitRegistration, isConfigured } from '../../lib/api.js'
-import SuccessCard from './SuccessCard.jsx'
 import TurnstileWidget from './TurnstileWidget.jsx'
 
 export const DATA_NOTE =
@@ -9,7 +8,7 @@ export const DATA_NOTE =
 
 const MESSAGES = {
   duplicate:
-    'This email or student ID is already registered for this campus. If you lost your registration ID, contact the organising team.',
+    'This email or registration number is already registered for this university. If you need help, contact the organising team.',
   unconfigured: 'Registration is not open yet. Please check back soon.',
   tsLoad: 'Security check failed to load. Refresh and try again.',
   tsWait: 'Please wait for the security check to finish, then press Register again.',
@@ -54,6 +53,24 @@ export default function RegistrationForm() {
   const [tsToken, setTsToken] = useState('')
   const [tsResetKey, setTsResetKey] = useState(0)
   const [tsFailed, setTsFailed] = useState(false)
+  const thanksRef = useRef(null)
+
+  useEffect(() => {
+    if (status === 'success') thanksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [status])
+
+  function resetForm() {
+    setValues(emptyValues)
+    setErrors({})
+    setHoneypot('')
+    setFailure('')
+    setResult(null)
+    setTsToken('')
+    setTsFailed(false)
+    setTsResetKey((k) => k + 1)
+    submissionIdRef.current = null // new submissionId for the next person
+    setStatus('idle')
+  }
 
   if (!isConfigured) {
     return (
@@ -64,7 +81,24 @@ export default function RegistrationForm() {
     )
   }
 
-  if (status === 'success' && result) return <SuccessCard id={result.id} name={result.name} />
+  if (status === 'success' && result) {
+    return (
+      <div ref={thanksRef} role="status" className="flex flex-col items-center text-center gap-5 py-6">
+        <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">Registration confirmed</span>
+        <h3 className="font-headline text-3xl sm:text-4xl text-heading">Thank you for registering!</h3>
+        <p className="font-body font-light text-base sm:text-lg text-body max-w-md">
+          You&apos;re registered for the LEADSPRING 2.0 Webinar Series. We&apos;ll share the webinar details with you soon.
+        </p>
+        <button
+          type="button"
+          onClick={resetForm}
+          className="mt-2 inline-flex items-center justify-center rounded-full px-6 py-3 min-h-12 border border-violet/40 text-heading font-body text-sm tracking-[0.05em] transition-all duration-300 hover:border-gold"
+        >
+          Register another person
+        </button>
+      </div>
+    )
+  }
 
   const err = (n) => errors[n] || ''
   const a11y = (n) => ({
@@ -131,7 +165,7 @@ export default function RegistrationForm() {
     setTsResetKey((k) => k + 1)
     if (res.ok) {
       submissionIdRef.current = null // new ID only after success
-      setResult({ id: res.id, name: data.fullName })
+      setResult({ done: true })
       setStatus('success')
       return
     }
@@ -152,7 +186,23 @@ export default function RegistrationForm() {
         <input {...a11y('fullName')} type="text" autoComplete="name" maxLength={100} value={values.fullName} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('fullName')}`} />
       </Field>
 
-      <Field name="campus" label="University / campus" error={err('campus')}>
+      <Field name="studentId" label="Student registration number" error={err('studentId')} hint="Use the number from your own university.">
+        <input {...a11y('studentId')} type="text" autoCapitalize="characters" autoComplete="off" maxLength={30} value={values.studentId} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('studentId')}`} />
+      </Field>
+
+      <Field name="email" label="Email address" error={err('email')}>
+        <input {...a11y('email')} type="email" inputMode="email" autoComplete="email" maxLength={254} value={values.email} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('email')}`} />
+      </Field>
+
+      <Field name="whatsapp" label="WhatsApp number" error={err('whatsapp')} hint="e.g. 0712345678">
+        <input {...a11y('whatsapp')} type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={values.whatsapp} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('whatsapp')}`} />
+      </Field>
+
+      <Field name="faculty" label="Faculty" error={err('faculty')}>
+        <input {...a11y('faculty')} type="text" maxLength={100} value={values.faculty} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('faculty')}`} />
+      </Field>
+
+      <Field name="campus" label="University / Institute" error={err('campus')}>
         <select {...a11y('campus')} autoComplete="organization" value={values.campus} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('campus')}`}>
           <option value="" disabled>Select your university</option>
           {CAMPUSES.map((c) => (
@@ -162,34 +212,30 @@ export default function RegistrationForm() {
       </Field>
 
       {values.campus === 'Other' && (
-        <Field name="campusOther" label="Your university / campus name" error={err('campusOther')}>
+        <Field name="campusOther" label="Your university / institute name" error={err('campusOther')}>
           <input {...a11y('campusOther')} type="text" maxLength={100} value={values.campusOther} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('campusOther')}`} />
         </Field>
       )}
-
-      <Field name="studentId" label="Student ID" error={err('studentId')} hint="Use the ID from your own university.">
-        <input {...a11y('studentId')} type="text" autoCapitalize="characters" autoComplete="off" maxLength={30} value={values.studentId} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('studentId')}`} />
-      </Field>
 
       <Field name="degree" label="Degree programme" error={err('degree')}>
         <input {...a11y('degree')} type="text" maxLength={100} value={values.degree} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('degree')}`} />
       </Field>
 
-      <Field name="year" label="Year of study" error={err('year')}>
+      <Field name="year" label="Current year & semester" error={err('year')}>
         <select {...a11y('year')} value={values.year} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('year')}`}>
-          <option value="" disabled>Select your year</option>
+          <option value="" disabled>Select your year and semester</option>
           {YEARS.map((y) => (
             <option key={y} value={y} className="bg-surface">{y}</option>
           ))}
         </select>
       </Field>
 
-      <Field name="email" label="Email" error={err('email')}>
-        <input {...a11y('email')} type="email" inputMode="email" autoComplete="email" maxLength={254} value={values.email} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('email')}`} />
+      <Field name="leadershipSkill" label="What leadership skill would you like to improve the most? (optional)" error={err('leadershipSkill')}>
+        <textarea {...a11y('leadershipSkill')} aria-required="false" rows={3} maxLength={500} value={values.leadershipSkill} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('leadershipSkill')}`} />
       </Field>
 
-      <Field name="whatsapp" label="WhatsApp number" error={err('whatsapp')} hint="e.g. 07XXXXXXXX or +947XXXXXXXX">
-        <input {...a11y('whatsapp')} type="tel" inputMode="tel" autoComplete="tel" maxLength={25} value={values.whatsapp} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('whatsapp')}`} />
+      <Field name="expectations" label="What do you expect to gain from LEADSPRING 2.0 – Webinar 01? (optional)" error={err('expectations')}>
+        <textarea {...a11y('expectations')} aria-required="false" rows={3} maxLength={500} value={values.expectations} onChange={onChange} onBlur={onBlur} className={`${inputCls} ${border('expectations')}`} />
       </Field>
 
       <div className="flex flex-col gap-2">

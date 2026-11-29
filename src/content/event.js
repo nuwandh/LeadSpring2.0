@@ -53,7 +53,7 @@ export const sections = {
   schedule: { tag: 'B2 / SCHEDULE', before: 'The', gold: 'Three', after: 'Phases' },
   partners: { tag: 'C3 / PARTNERS', before: 'Sponsors will be', gold: 'announced', after: 'soon', cta: 'Become a sponsor' },
   faq: { tag: 'D4 / FAQ', before: 'Frequently Asked', gold: 'Questions', after: '' },
-  register: { tag: 'E5 / REGISTRATION', before: 'Secure Your', gold: 'Seat', after: '', sub: 'Registration for undergraduates from any campus.' },
+  register: { tag: 'E5 / REGISTRATION', before: 'Secure Your', gold: 'Seat', after: '', sub: 'Register for the LEADSPRING 2.0 Webinar Series.' },
 }
 
 export const mystery = { title: 'Next speaker to be revealed', note: 'Stay tuned' }

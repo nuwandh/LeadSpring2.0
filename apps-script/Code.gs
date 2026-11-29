@@ -10,17 +10,20 @@
 
 var SHEET_NAME = 'Registrations';
 var HEADERS = [
-  'Timestamp', 'Registration ID', 'Full Name', 'Campus', 'Campus (Other)', 'Student ID',
-  'Degree Programme', 'Year', 'Email', 'WhatsApp', 'Undergraduate Confirmed', 'Submission ID'
+  'Timestamp', 'Registration ID', 'Full Name', 'Student Registration Number', 'Email', 'WhatsApp',
+  'Faculty', 'University / Institute', 'University (Other)', 'Degree Programme', 'Year & Semester',
+  'Leadership Skill to Improve', 'Expectations from Webinar 01', 'Undergraduate Confirmed', 'Submission ID'
 ];
-var COL = { TIME: 0, ID: 1, NAME: 2, CAMPUS: 3, CAMPUS_OTHER: 4, STUDENT: 5, DEGREE: 6, YEAR: 7, EMAIL: 8, PHONE: 9, UG: 10, SUB: 11 };
 
 var CAMPUSES = [
   'SLIIT', 'University of Moratuwa', 'University of Colombo', 'University of Peradeniya',
   'University of Sri Jayewardenepura', 'University of Kelaniya', 'University of Ruhuna',
   'NSBM', 'IIT', 'KDU', 'Open University', 'Other'
 ];
-var YEARS = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5+'];
+var YEARS = [
+  'Year 1 Semester 1', 'Year 1 Semester 2', 'Year 2 Semester 1', 'Year 2 Semester 2',
+  'Year 3 Semester 1', 'Year 3 Semester 2', 'Year 4 Semester 1', 'Year 4 Semester 2'
+];
 
 var ID_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 var MAX_BODY_CHARS = 5000;
@@ -34,8 +37,17 @@ function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
 
+  // Only touch the sheet if it holds no data rows (header row only, or empty).
+  if (sheet.getLastRow() > 1) {
+    console.log('Setup stopped: the Registrations sheet already has data rows. Nothing was changed. ' +
+      'Move or delete the old data (or use a new sheet) and run setup() again.');
+    return;
+  }
+  sheet.clear();
+  var cols = sheet.getMaxColumns();
+  if (cols < HEADERS.length) sheet.insertColumnsAfter(cols, HEADERS.length - cols);
   // Plain-text format on every column so nothing is turned into a formula, number or date.
-  sheet.getRange(1, 1, sheet.getMaxRows(), HEADERS.length).setNumberFormat('@');
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).setNumberFormat('@');
   sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
   sheet.setFrozenRows(1);
 
@@ -103,25 +115,34 @@ function registerUnsafe(v) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
   if (!sheet) { console.error('Sheet missing: run setup()'); return { ok: false, code: 'error' }; }
 
+  // Columns are found by header name, not position.
+  var head = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
+  var col = {};
+  for (var h = 0; h < HEADERS.length; h++) {
+    col[HEADERS[h]] = head.indexOf(HEADERS[h]);
+    if (col[HEADERS[h]] === -1) { console.error('Header missing: run setup()'); return { ok: false, code: 'error' }; }
+  }
+
   var lastRow = sheet.getLastRow();
-  var rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues() : [];
+  var rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, head.length).getValues() : [];
 
   // 1. Safe retry: same submissionId returns the same ID.
   for (var i = 0; i < rows.length; i++) {
-    if (String(rows[i][COL.SUB]) === v.submissionId) return { ok: true, id: String(rows[i][COL.ID]) };
+    if (String(rows[i][col['Submission ID']]) === v.submissionId) return { ok: true, id: String(rows[i][col['Registration ID']]) };
   }
 
   // 2. Global limit (cache-based, simple).
   if (!underRateLimit()) return { ok: false, code: 'busy' };
 
-  // 3. Duplicate: same email OR same campus + student ID (case-insensitive).
+  // 3. Duplicate: same email OR same university + registration number (case-insensitive).
   var email = norm(v.email);
   var campusKey = norm(v.campus === 'Other' ? v.campusOther : v.campus);
   var student = norm(v.studentId);
   for (var j = 0; j < rows.length; j++) {
     var r = rows[j];
-    var rowCampus = norm(r[COL.CAMPUS] === 'Other' ? r[COL.CAMPUS_OTHER] : r[COL.CAMPUS]);
-    if (norm(r[COL.EMAIL]) === email || (rowCampus === campusKey && norm(r[COL.STUDENT]) === student)) {
+    var uni = r[col['University / Institute']];
+    var rowCampus = norm(uni === 'Other' ? r[col['University (Other)']] : uni);
+    if (norm(r[col['Email']]) === email || (rowCampus === campusKey && norm(r[col['Student Registration Number']]) === student)) {
       return { ok: false, code: 'duplicate' }; // never reveals the existing ID
     }
   }
@@ -133,20 +154,24 @@ function registerUnsafe(v) {
   props.setProperty('NEXT_NUMBER', String(n + 1));
   var id = 'LS26-' + pad(n, 4) + '-' + randomChars(4);
 
-  sheet.appendRow([
-    Utilities.formatDate(new Date(), 'Asia/Colombo', "yyyy-MM-dd'T'HH:mm:ss"),
-    id,
-    safeText(v.fullName),
-    v.campus,
-    safeText(v.campusOther),
-    safeText(v.studentId),
-    safeText(v.degree),
-    v.year,
-    safeText(v.email),
-    v.whatsapp, // normalised phone; plain-text column, stored as-is
-    'Yes',
-    v.submissionId
-  ]);
+  var out = [];
+  for (var c = 0; c < head.length; c++) out.push('');
+  out[col['Timestamp']] = Utilities.formatDate(new Date(), 'Asia/Colombo', "yyyy-MM-dd'T'HH:mm:ss");
+  out[col['Registration ID']] = id;
+  out[col['Full Name']] = safeText(v.fullName);
+  out[col['Student Registration Number']] = safeText(v.studentId);
+  out[col['Email']] = safeText(v.email);
+  out[col['WhatsApp']] = v.whatsapp; // normalised 07XXXXXXXX; plain-text column
+  out[col['Faculty']] = safeText(v.faculty);
+  out[col['University / Institute']] = v.campus;
+  out[col['University (Other)']] = safeText(v.campusOther);
+  out[col['Degree Programme']] = safeText(v.degree);
+  out[col['Year & Semester']] = v.year;
+  out[col['Leadership Skill to Improve']] = safeText(v.leadershipSkill);
+  out[col['Expectations from Webinar 01']] = safeText(v.expectations);
+  out[col['Undergraduate Confirmed']] = 'Yes';
+  out[col['Submission ID']] = v.submissionId;
+  sheet.appendRow(out);
   return { ok: true, id: id };
 }
 
@@ -159,6 +184,9 @@ function validate(d) {
   v.campus = str(d.campus);
   v.campusOther = str(d.campusOther);
   v.studentId = str(d.studentId);
+  v.faculty = str(d.faculty);
+  v.leadershipSkill = str(d.leadershipSkill);
+  v.expectations = str(d.expectations);
   v.degree = str(d.degree);
   v.year = str(d.year);
   v.email = str(d.email).toLowerCase();
@@ -172,18 +200,26 @@ function validate(d) {
     v.campusOther = '';
   }
   if (v.studentId.length < 3 || v.studentId.length > 30 || !/^[A-Za-z0-9\-\/]+$/.test(v.studentId)) f.studentId = 'Invalid student ID.';
+  if (v.faculty.length < 2 || v.faculty.length > 100) f.faculty = 'Invalid faculty.';
+  if (v.leadershipSkill.length > 500) f.leadershipSkill = 'Too long.';
+  if (v.expectations.length > 500) f.expectations = 'Too long.';
   if (v.degree.length < 2 || v.degree.length > 100) f.degree = 'Invalid degree programme.';
   if (YEARS.indexOf(v.year) === -1) f.year = 'Invalid year.';
-  if (v.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email)) f.email = 'Invalid email.';
+  if (v.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v.email) || v.email.split('@').length !== 2) f.email = 'Invalid email.';
   v.whatsapp = normalisePhone(d.whatsapp);
   if (!v.whatsapp) f.whatsapp = 'Invalid WhatsApp number.';
   if (d.undergrad !== true) f.undergrad = 'Undergraduate confirmation required.';
   if (!/^[A-Za-z0-9\-]{8,64}$/.test(v.submissionId)) f.submissionId = 'Invalid submission.';
 
   // No control characters in free-text fields.
-  var texts = ['fullName', 'campusOther', 'studentId', 'degree', 'email'];
+  var texts = ['fullName', 'campusOther', 'studentId', 'faculty', 'degree', 'email'];
   for (var i = 0; i < texts.length; i++) {
     if (/[\u0000-\u001F\u007F]/.test(v[texts[i]])) f[texts[i]] = 'Invalid characters.';
+  }
+  // Optional answers may contain line breaks and tabs, but no other control characters.
+  var longs = ['leadershipSkill', 'expectations'];
+  for (var q = 0; q < longs.length; q++) {
+    if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v[longs[q]])) f[longs[q]] = 'Invalid characters.';
   }
 
   for (var k in f) { if (f.hasOwnProperty(k)) return { ok: false, fields: f }; }
@@ -191,12 +227,10 @@ function validate(d) {
 }
 
 function normalisePhone(raw) {
-  var s = str(raw).replace(/[\s\-().]/g, '');
-  if (/^07\d{8}$/.test(s)) return '+94' + s.slice(1);
-  if (/^7\d{8}$/.test(s)) return '+94' + s;
-  if (/^\+947\d{8}$/.test(s)) return s;
-  if (/^\+\d{8,15}$/.test(s)) return s;
-  return '';
+  var s = (typeof raw === 'string' ? raw : '').replace(/[\s\-]/g, '');
+  if (/^\+947\d{8}$/.test(s)) s = '0' + s.slice(3);
+  else if (/^947\d{8}$/.test(s)) s = '0' + s.slice(2);
+  return /^07\d{8}$/.test(s) ? s : '';
 }
 
 // ---------------------------------------------------------------- helpers

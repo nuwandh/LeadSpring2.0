@@ -88,7 +88,7 @@ export default async function handler(req, res) {
 
     // 4) Honeypot: fake success, nothing forwarded
     if (typeof body.website === 'string' && body.website.trim() !== '') {
-      return send(res, 200, { ok: true, id: 'LS26-' + String(Math.floor(Math.random() * 10000)).padStart(4, '0') + '-XXXX' })
+      return send(res, 200, { ok: true })
     }
 
     // 5) Turnstile
@@ -110,6 +110,9 @@ export default async function handler(req, res) {
       campus: str(body.campus),
       campusOther: str(body.campusOther),
       studentId: str(body.studentId),
+      faculty: str(body.faculty),
+      leadershipSkill: str(body.leadershipSkill),
+      expectations: str(body.expectations),
       degree: str(body.degree),
       year: str(body.year),
       email: str(body.email),
@@ -145,9 +148,9 @@ export default async function handler(req, res) {
       return send(res, 502, { ok: false, code: 'error' })
     }
 
-    // 8) Return only {ok, id} or {ok:false, code, fields?}
+    // 8) Return only {ok} or {ok:false, code, fields?}
     if (upstream && upstream.ok === true && typeof upstream.id === 'string' && /^LS26-[0-9]{4,}-[A-Z0-9]{4}$/.test(upstream.id)) {
-      return send(res, 200, { ok: true, id: upstream.id })
+      return send(res, 200, { ok: true })
     }
     const code = upstream && FORWARD_CODES.includes(upstream.code) ? upstream.code : 'error'
     const out = { ok: false, code }

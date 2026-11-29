@@ -23,7 +23,7 @@ export async function submitRegistration(data, submissionId, turnstileToken) {
     } catch {
       return { ok: false, code: 'error' }
     }
-    if (json && json.ok === true && typeof json.id === 'string') return { ok: true, id: json.id }
+    if (json && json.ok === true) return { ok: true }
     return { ok: false, code: (json && json.code) || 'error', fields: json && json.fields }
   } catch (err) {
     if (err && err.name === 'AbortError') return { ok: false, code: 'timeout' }

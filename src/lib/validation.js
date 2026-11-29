@@ -13,35 +13,45 @@ export const CAMPUSES = [
   'Open University',
   'Other',
 ]
-export const YEARS = ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5+']
+export const YEARS = [
+  'Year 1 Semester 1',
+  'Year 1 Semester 2',
+  'Year 2 Semester 1',
+  'Year 2 Semester 2',
+  'Year 3 Semester 1',
+  'Year 3 Semester 2',
+  'Year 4 Semester 1',
+  'Year 4 Semester 2',
+]
 
-export const FIELD_ORDER = ['fullName', 'campus', 'campusOther', 'studentId', 'degree', 'year', 'email', 'whatsapp', 'undergrad']
+export const FIELD_ORDER = ['fullName', 'studentId', 'email', 'whatsapp', 'faculty', 'campus', 'campusOther', 'degree', 'year', 'leadershipSkill', 'expectations', 'undergrad']
 
 export const emptyValues = {
   fullName: '',
-  campus: '',
-  campusOther: '',
   studentId: '',
-  degree: '',
-  year: '',
   email: '',
   whatsapp: '',
+  faculty: '',
+  campus: '',
+  campusOther: '',
+  degree: '',
+  year: '',
+  leadershipSkill: '',
+  expectations: '',
   undergrad: false,
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const EMAIL_MSG = 'Enter a valid email, e.g. name@example.com.'
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/
 const CONTROL_RE = { test: (v) => [...String(v)].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) }
 const STUDENT_ID_RE = /^[A-Za-z0-9\-/]+$/
 
-// Returns a normalised phone string (+947XXXXXXXX or +<intl digits>) or null.
+// Returns a 10-digit mobile number 07XXXXXXXX, or null.
 export function normalisePhone(raw) {
-  const s = String(raw || '').trim().replace(/[\s\-().]/g, '')
-  if (!s) return null
-  if (/^07\d{8}$/.test(s)) return '+94' + s.slice(1)
-  if (/^7\d{8}$/.test(s)) return '+94' + s
-  if (/^\+947\d{8}$/.test(s)) return s
-  if (/^\+\d{8,15}$/.test(s)) return s
-  return null
+  let s = String(raw || '').replace(/[\s-]/g, '')
+  if (/^\+947\d{8}$/.test(s)) s = '0' + s.slice(3)
+  else if (/^947\d{8}$/.test(s)) s = '0' + s.slice(2)
+  return /^07\d{8}$/.test(s) ? s : null
 }
 
 function lenCheck(v, min, max, label) {
@@ -63,22 +73,29 @@ export function validateField(name, rawValue, values = {}) {
       if (values.campus !== 'Other') return ''
       return lenCheck(v, 2, 100, 'your university or campus name')
     case 'studentId': {
-      const e = lenCheck(v, 3, 30, 'your student ID')
+      const e = lenCheck(v, 3, 30, 'your student registration number')
       if (e) return e
-      return STUDENT_ID_RE.test(v) ? '' : 'Student ID can only use letters, numbers, hyphens (-) and slashes (/).'
+      return STUDENT_ID_RE.test(v) ? '' : 'Registration number can only use letters, numbers, hyphens (-) and slashes (/).'
     }
+    case 'faculty':
+      return lenCheck(v, 2, 100, 'your faculty')
+    case 'leadershipSkill':
+    case 'expectations':
+      if (!v) return ''
+      if (CONTROL_RE.test(v.split('\n').join('').split('\r').join('').split('\t').join(''))) return 'Please remove invalid characters.'
+      return v.length > 500 ? 'Please keep this to 500 characters or fewer.' : ''
     case 'degree':
       return lenCheck(v, 2, 100, 'your degree programme')
     case 'year':
-      return YEARS.includes(v) ? '' : 'Please choose your year of study.'
+      return YEARS.includes(v) ? '' : 'Please choose your year and semester.'
     case 'email':
       if (!v) return 'Please enter your email address.'
       if (v.length > 254) return 'Email must be at most 254 characters.'
-      if (CONTROL_RE.test(v)) return 'Please enter a valid email address.'
-      return EMAIL_RE.test(v) ? '' : 'Please enter a valid email address.'
+      if (CONTROL_RE.test(v) || (v.match(/@/g) || []).length !== 1) return EMAIL_MSG
+      return EMAIL_RE.test(v) && v.split('@')[1].includes('.') ? '' : EMAIL_MSG
     case 'whatsapp':
       if (!v) return 'Please enter your WhatsApp number.'
-      return normalisePhone(v) ? '' : 'Enter a number like 07XXXXXXXX, +947XXXXXXXX, or an international number starting with +.'
+      return normalisePhone(v) ? '' : 'Enter a 10-digit mobile number, e.g. 0712345678.'
     case 'undergrad':
       return v === true ? '' : 'Please confirm that you are currently an undergraduate.'
     default:
@@ -102,6 +119,9 @@ export function cleanValues(values) {
     campus: values.campus,
     campusOther: values.campus === 'Other' ? values.campusOther.trim() : '',
     studentId: values.studentId.trim(),
+    faculty: values.faculty.trim(),
+    leadershipSkill: values.leadershipSkill.trim(),
+    expectations: values.expectations.trim(),
     degree: values.degree.trim(),
     year: values.year,
     email: values.email.trim().toLowerCase(),
