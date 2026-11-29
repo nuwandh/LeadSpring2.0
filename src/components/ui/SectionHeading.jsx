@@ -3,7 +3,7 @@ export default function SectionHeading({ tag, before, gold, after, sub, align = 
   const sizeCls =
     size === 'md' ? 'text-4xl sm:text-5xl lg:text-[68px]' : 'text-[44px] sm:text-6xl lg:text-[72px]'
   return (
-    <div className={`flex flex-col ${centered ? 'items-center text-center' : 'items-start'}`}>
+    <div data-reveal="rise" className={`flex flex-col ${centered ? 'items-center text-center' : 'items-start'}`}>
       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet/10 border border-violet/20 mb-4 backdrop-blur-md">
         <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{tag}</span>
       </div>

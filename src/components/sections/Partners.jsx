@@ -7,7 +7,7 @@ export default function Partners() {
   return (
     <section id="sponsors" className="w-full py-16 lg:py-[160px] bg-page/75 text-heading relative overflow-hidden">
       <GridBackground full bottom glow />
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col items-center text-center relative z-10">
+      <div data-reveal="panel" className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col items-center text-center relative z-10">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet/10 border border-violet/20 mb-6 backdrop-blur-md">
           <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{s.tag}</span>
         </div>

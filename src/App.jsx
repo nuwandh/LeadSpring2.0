@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { initCleanAnchors } from './lib/scroll.js'
+import { useReveal } from './hooks/useReveal.js'
+import MathGrid from './components/ui/MathGrid.jsx'
 import Header from './components/layout/Header.jsx'
 import Footer from './components/layout/Footer.jsx'
 import Hero from './components/sections/Hero.jsx'
@@ -14,8 +16,10 @@ import Contact from './components/sections/Contact.jsx'
 
 export default function App() {
   useEffect(() => initCleanAnchors(), [])
+  useReveal()
   return (
     <>
+      <MathGrid />
       <Header />
       <main>
         <Hero />

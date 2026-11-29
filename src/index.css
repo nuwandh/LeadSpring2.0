@@ -42,16 +42,54 @@ body {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   animation:
-    tagline-rise 0.7s ease-out calc(0.2s + var(--i) * 0.15s) both,
-    tagline-shimmer 1.2s ease-in-out calc(1.3s + var(--i) * 0.12s) both;
+    tagline-rise 0.7s var(--ease) calc(0.45s + var(--i) * 0.15s) both,
+    tagline-shimmer 1.2s ease-in-out calc(1.8s + var(--i) * 0.12s) both;
 }
 .tagline-dot {
-  animation: tagline-fade 0.6s ease-out calc(0.2s + var(--i) * 0.15s) both;
+  animation: tagline-fade 0.6s ease-out calc(0.45s + var(--i) * 0.15s) both;
 }
 @keyframes tagline-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes tagline-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tagline-shimmer { from { background-position: 0% 0, 0 0; } to { background-position: 100% 0, 0 0; } }
+
+/* ---------------------------------------------------------------------------
+   Motion. Only transform + opacity. Everything plays once.
+   Elements are hidden ONLY when html.js-motion is set (by a script in index.html,
+   never with reduced motion), so content stays visible without JavaScript.
+   --------------------------------------------------------------------------- */
+:root { --ease: cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Hero entrance on load (CSS animations, no scroll needed) */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(var(--hy, 16px)) scale(var(--hs, 1)); }
+  to { opacity: 1; transform: none; }
+}
+html.js-motion .hero-in {
+  animation: hero-rise var(--hd, 0.8s) var(--ease) var(--hdelay, 0s) both;
+}
+
+/* Scroll reveals (class added once by useReveal) */
+html.js-motion [data-reveal] {
+  --ry: 48px; --rs: 1; --rd: 0.9s;
+  opacity: 0;
+  transform: translateY(var(--ry)) scale(var(--rs));
+  transition: opacity var(--rd) var(--ease) calc(var(--i, 0) * 0.1s), transform var(--rd) var(--ease) calc(var(--i, 0) * 0.1s),
+    background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+html.js-motion [data-reveal="card"] { --ry: 32px; --rd: 0.8s; }
+html.js-motion [data-reveal="row"] { --ry: 24px; --rd: 0.7s; }
+html.js-motion [data-reveal="panel"] { --ry: 40px; --rs: 0.96; --rd: 1s; }
+html.js-motion [data-reveal="fade"] { --ry: 0px; --rd: 0.9s; }
+html.js-motion [data-reveal].is-in { opacity: 1; transform: none; }
+html.js-motion [data-reveal].is-instant { transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
+
+/* Success panel after registering: simple fade */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in-fast { animation: fade-in 0.3s var(--ease) both; }
+
 @media (prefers-reduced-motion: reduce) {
+  html.js-motion .hero-in, .fade-in-fast { animation: none; }
+  html.js-motion [data-reveal] { opacity: 1; transform: none; transition: none; }
   .tagline-word, .tagline-dot { animation: none; opacity: 1; transform: none; }
 }
 

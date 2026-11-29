@@ -20,7 +20,7 @@ export default function Faq() {
           {items.map((item, i) => {
             const isOpen = openIndex === i
             return (
-              <div key={item.q} className="rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent lg:hover:bg-[#120D26]/40 transition-colors duration-300">
+              <div key={item.q} data-reveal="card" style={{ '--i': i }} className="rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent lg:hover:bg-[#120D26]/40 transition-colors duration-300">
                 <h3>
                   <button
                     type="button"
@@ -36,7 +36,7 @@ export default function Faq() {
                     <svg
                       width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
                       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
-                      className={`shrink-0 text-gold transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+                      className={`shrink-0 text-gold transition-transform duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'rotate-180' : ''}`}
                     >
                       <path d="M6 9l6 6 6-6" />
                     </svg>
@@ -46,10 +46,14 @@ export default function Faq() {
                   id={`faq-panel-${i}`}
                   role="region"
                   aria-labelledby={`faq-btn-${i}`}
-                  hidden={!isOpen}
-                  className="px-4 pb-5 lg:px-6 lg:pb-8 font-body font-light text-base lg:text-[17px] leading-[1.7] text-body max-w-[60ch]"
+                  inert={!isOpen}
+                  className={`grid transition-[grid-template-rows,opacity] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
                 >
-                  {item.a}
+                  <div className="overflow-hidden">
+                    <div className="px-4 pb-5 lg:px-6 lg:pb-8 font-body font-light text-base lg:text-[17px] leading-[1.7] text-body max-w-[60ch]">
+                      {item.a}
+                    </div>
+                  </div>
                 </div>
               </div>
             )

@@ -16,6 +16,7 @@ export default function Schedule() {
           {schedule.map((row) => (
             <li
               key={row.n}
+              data-reveal="row"
               className="group p-5 lg:py-12 lg:px-6 lg:-mx-6 rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent grid grid-cols-1 lg:grid-cols-12 items-center gap-2 lg:gap-6 transition-all duration-300 lg:hover:bg-[#120D26]/60 lg:hover:backdrop-blur-md lg:hover:shadow-[0_10px_30px_rgba(0,0,0,0.5)]"
             >
               <h3 className="lg:col-span-4 font-headline font-medium text-2xl lg:text-3xl text-heading group-hover:text-gold transition-colors">

@@ -7,9 +7,11 @@ export default function Highlights() {
       <div aria-hidden="true" className="absolute -top-32 left-1/2 -translate-x-1/2 w-[min(700px,100vw)] h-[300px] bg-[radial-gradient(ellipse,rgba(123,92,250,0.18)_0%,transparent_70%)] blur-2xl pointer-events-none" />
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 relative z-10">
         <dl className="grid grid-cols-2 items-stretch max-w-3xl mx-auto rounded-2xl frosted-glass-subtle divide-x divide-violet/20 py-2 lg:py-6">
-          {stats.map((s) => (
+          {stats.map((s, i) => (
             <div
               key={s.label}
+              data-reveal="card"
+              style={{ '--i': i }}
               className="flex flex-col-reverse items-center justify-center text-center py-7 px-3 lg:px-8"
             >
               <dt className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold mt-4 lg:mt-5">{s.label}</dt>

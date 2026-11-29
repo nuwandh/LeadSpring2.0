@@ -1,5 +1,5 @@
 const base =
-  'inline-flex items-center justify-center rounded-full font-body text-sm tracking-[0.05em] transition-all duration-300'
+  'inline-flex items-center justify-center rounded-full font-body text-sm tracking-[0.05em] transition-all duration-200 active:scale-[0.98]'
 const variants = {
   primary:
     'bg-cta text-page font-semibold hover:scale-105 hover:bg-[#ffaa3b] shadow-[0_0_32px_rgba(245,154,31,0.35)] px-7 sm:px-9 py-4',

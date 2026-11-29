@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { event, nav } from '../../content/event.js'
 import Button from '../ui/Button.jsx'
 import MobileNav from './MobileNav.jsx'
@@ -6,6 +6,18 @@ import MobileNav from './MobileNav.jsx'
 export default function Header() {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
+  const btnRef = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        btnRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
   const links = [...nav, { label: 'Contact', href: '#contact' }]
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-page/75 backdrop-blur-xl border-b border-violet/15">
@@ -23,6 +35,7 @@ export default function Header() {
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Button href="#register" variant="small">Register</Button>
           <button
+            ref={btnRef}
             type="button"
             className="lg:hidden w-11 h-11 rounded-full border border-violet/30 text-heading flex items-center justify-center"
             aria-expanded={open}

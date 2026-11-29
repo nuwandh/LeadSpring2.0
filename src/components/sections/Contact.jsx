@@ -17,8 +17,8 @@ export default function Contact() {
           <SectionHeading align="center" size="md" tag={contact.tag} before={contact.before} gold={contact.gold} sub={contact.sub} />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 max-w-4xl mx-auto">
-          {contacts.map((c) => (
-            <article key={c.tel} className="flex flex-col items-center text-center rounded-2xl border border-violet/20 bg-surface/70 px-6 py-8 sm:py-10">
+          {contacts.map((c, i) => (
+            <article key={c.tel} data-reveal="card" style={{ '--i': i }} className="flex flex-col items-center text-center rounded-2xl border border-violet/20 bg-surface/70 px-6 py-8 sm:py-10">
               <div className="relative mb-6">
                 <div aria-hidden="true" className="absolute -inset-5 rounded-full bg-[radial-gradient(circle,rgba(123,92,250,0.38)_0%,transparent_70%)] blur-md" />
                 <img

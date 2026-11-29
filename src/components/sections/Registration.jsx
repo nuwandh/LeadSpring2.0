@@ -12,7 +12,7 @@ export default function Registration() {
         <div className="mb-10 lg:mb-16 max-w-xl">
           <SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} sub={s.sub} />
         </div>
-        <div className="w-full max-w-[620px] p-6 sm:p-12 rounded-3xl frosted-glass">
+        <div data-reveal="fade" className="w-full max-w-[620px] p-6 sm:p-12 rounded-3xl frosted-glass">
           <RegistrationForm />
         </div>
       </div>

@@ -83,7 +83,7 @@ export default function RegistrationForm() {
 
   if (status === 'success' && result) {
     return (
-      <div ref={thanksRef} role="status" className="flex flex-col items-center text-center gap-5 py-6">
+      <div ref={thanksRef} role="status" className="fade-in-fast flex flex-col items-center text-center gap-5 py-6">
         <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">Registration confirmed</span>
         <h3 className="font-headline text-3xl sm:text-4xl text-heading">Thank you for registering!</h3>
         <p className="font-body font-light text-base sm:text-lg text-body max-w-md">
