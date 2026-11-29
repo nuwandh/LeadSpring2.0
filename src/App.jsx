@@ -10,6 +10,7 @@ import Schedule from './components/sections/Schedule.jsx'
 import Partners from './components/sections/Partners.jsx'
 import Faq from './components/sections/Faq.jsx'
 import Registration from './components/sections/Registration.jsx'
+import Contact from './components/sections/Contact.jsx'
 
 export default function App() {
   useEffect(() => initCleanAnchors(), [])
@@ -25,6 +26,7 @@ export default function App() {
         <Partners />
         <Faq />
         <Registration />
+        <Contact />
       </main>
       <Footer />
     </>

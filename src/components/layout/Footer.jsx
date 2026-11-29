@@ -2,7 +2,7 @@ import { event, footer } from '../../content/event.js'
 
 export default function Footer() {
   return (
-    <footer id="contact" className="w-full bg-page text-heading border-t border-gold/20">
+    <footer className="w-full bg-page text-heading border-t border-gold/20">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
         {/* Top row: brand + links */}
         <div className="py-12 lg:py-14 flex flex-col md:flex-row items-center md:items-center justify-between gap-8 text-center md:text-left">

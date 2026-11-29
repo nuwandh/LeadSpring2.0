@@ -65,5 +65,6 @@ export const footer = {
     { label: 'About', href: '#about' },
     { label: 'Schedule', href: '#schedule' },
     { label: 'Register', href: '#register' },
+    { label: 'Contact', href: '#contact' },
   ],
 }

@@ -6,7 +6,7 @@ import MobileNav from './MobileNav.jsx'
 export default function Header() {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
-  const links = event.contactEmail ? [...nav, { label: 'Contact', href: '#contact' }] : nav
+  const links = [...nav, { label: 'Contact', href: '#contact' }]
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-page/75 backdrop-blur-xl border-b border-violet/15">
       <div className="max-w-[1440px] mx-auto h-20 lg:h-24 px-5 sm:px-8 md:px-16 flex items-center justify-between gap-3">
