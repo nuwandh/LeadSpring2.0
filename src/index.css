@@ -30,6 +30,31 @@ body {
   display: inline-block;
 }
 
+/* Hero tagline: words rise one by one, then a single gold shimmer sweep. Plays once. */
+.tagline-word {
+  display: inline-block;
+  background:
+    linear-gradient(105deg, transparent 42%, rgba(255, 247, 222, 0.95) 50%, transparent 58%) no-repeat,
+    linear-gradient(135deg, #F0DBA5 0%, #C9A55C 50%, #9F7B34 100%);
+  background-size: 250% 100%, 100% 100%;
+  background-position: 0% 0, 0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation:
+    tagline-rise 0.7s ease-out calc(0.2s + var(--i) * 0.15s) both,
+    tagline-shimmer 1.2s ease-in-out calc(1.3s + var(--i) * 0.12s) both;
+}
+.tagline-dot {
+  animation: tagline-fade 0.6s ease-out calc(0.2s + var(--i) * 0.15s) both;
+}
+@keyframes tagline-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tagline-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tagline-shimmer { from { background-position: 0% 0, 0 0; } to { background-position: 100% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tagline-word, .tagline-dot { animation: none; opacity: 1; transform: none; }
+}
+
 /* Static dot-matrix backgrounds (animated canvas grid comes in Phase 4) */
 .dot-matrix-top {
   background-image: radial-gradient(circle, rgba(123, 92, 250, 0.45) 1.5px, transparent 1.5px);

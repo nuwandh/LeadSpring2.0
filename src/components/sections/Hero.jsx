@@ -1,6 +1,8 @@
 import { event, hero } from '../../content/event.js'
 import Button from '../ui/Button.jsx'
 
+const words = event.tagline.split(' ')
+
 export default function Hero() {
   return (
     <section id="top" className="relative w-full lg:min-h-[92vh] pt-10 pb-16 lg:py-[150px] bg-page/60 flex items-center overflow-hidden">
@@ -18,9 +20,22 @@ export default function Hero() {
             <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
             <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{hero.badge}</span>
           </div>
-          <h1 className="font-headline font-medium text-[44px] leading-[1.08] sm:text-[96px] sm:leading-none xl:text-[112px] text-heading tracking-[-0.015em] mb-5 lg:mb-8">
+          <h1 className="font-headline font-medium text-[44px] leading-[1.08] sm:text-[96px] sm:leading-none xl:text-[112px] text-heading tracking-[-0.015em] mb-4 lg:mb-6">
             {hero.titleBefore} <span className="gold-gradient">{hero.titleGold}</span> {hero.titleAfter}
           </h1>
+          <p className="flex items-center gap-2.5 lg:gap-4 whitespace-nowrap font-headline font-medium uppercase text-[15px] min-[400px]:text-[17px] tracking-[0.1em] min-[400px]:tracking-[0.14em] sm:text-[22px] lg:text-[26px] lg:tracking-[0.2em] mb-6 lg:mb-8">
+            <span className="sr-only">Inspire, Influence, Innovate</span>
+            <span aria-hidden="true" className="hidden lg:block h-px w-10 bg-[rgba(201,165,92,0.5)]" />
+            {words.map((w, i) => (
+              <span key={w} aria-hidden="true" className="contents">
+                <span className="tagline-word" style={{ '--i': i * 2 }}>{w}</span>
+                {i < words.length - 1 && (
+                  <span className="tagline-dot text-cta text-[0.55em]" style={{ '--i': i * 2 + 1 }}>◆</span>
+                )}
+              </span>
+            ))}
+            <span aria-hidden="true" className="hidden lg:block h-px w-10 bg-[rgba(201,165,92,0.5)]" />
+          </p>
           <p className="font-body font-light text-base lg:text-[17px] leading-[1.7] text-body max-w-[60ch] mb-8 lg:mb-12">
             {hero.subtext}
           </p>
