@@ -7,6 +7,8 @@ import GridBackground from '../ui/GridBackground.jsx'
 export default function Faq() {
   const s = sections.faq
   const [openIndex, setOpenIndex] = useState(-1)
+  const items = faq.filter((x) => x.a && x.a.trim())
+  if (!items.length) return null
   return (
     <section id="faq" className="w-full py-16 lg:py-[160px] bg-violet-band text-heading relative overflow-hidden">
       <GridBackground top topH="h-[280px]" />
@@ -15,7 +17,7 @@ export default function Faq() {
           <SectionHeading tag={s.tag} before={s.before} gold={s.gold} after={s.after} />
         </div>
         <div className="w-full flex flex-col gap-2 lg:gap-0 lg:border-y border-violet/25 lg:divide-y divide-violet/20">
-          {faq.map((item, i) => {
+          {items.map((item, i) => {
             const isOpen = openIndex === i
             return (
               <div key={item.q} className="rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent lg:hover:bg-[#120D26]/40 transition-colors duration-300">
