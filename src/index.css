@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #06050C;
+  --color-surface: #0D0A1C;
+  --color-violet: #7B5CFA;
+  --color-gold: #C9A55C;
+  --color-heading: #F6F4F9;
+  --color-body: #B4AFCE;
+  --color-cta: #F59A1F;
+  --font-headline: "Cormorant Garamond", serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-brand: "Cinzel", serif;
+}
+
+html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+body {
+  background-color: #06050C;
+  color: #B4AFCE;
+  font-family: "DM Sans", sans-serif;
+  overflow-x: hidden;
+}
+::selection { background: #7B5CFA; color: #fff; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.gold-gradient {
+  background: linear-gradient(135deg, #F0DBA5 0%, #C9A55C 50%, #9F7B34 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+/* Static dot-matrix backgrounds (animated canvas grid comes in Phase 4) */
+.dot-matrix-top {
+  background-image: radial-gradient(circle, rgba(123, 92, 250, 0.45) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 20%, transparent 80%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 20%, transparent 80%);
+}
+.dot-matrix-bottom {
+  background-image: radial-gradient(circle, rgba(99, 68, 245, 0.42) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 75% at 50% 100%, black 20%, transparent 85%);
+  mask-image: radial-gradient(ellipse 90% 75% at 50% 100%, black 20%, transparent 85%);
+}
+.dot-matrix-full {
+  background-image: radial-gradient(circle, rgba(139, 92, 246, 0.22) 1.2px, transparent 1.2px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+}
+
+.bg-violet-band {
+  background: linear-gradient(180deg, #090615 0%, #100A28 45%, #150E34 70%, #090615 100%);
+}
+
+.frosted-glass {
+  background: rgba(18, 13, 38, 0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(155, 135, 245, 0.16);
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.frosted-glass-subtle {
+  background: rgba(18, 13, 38, 0.42);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(155, 135, 245, 0.12);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Phones: lighter grid, no heavy blur on big glows */
+@media (max-width: 639px) {
+  .dot-matrix-full { background-size: 28px 28px; }
+}
+
+:focus-visible { outline: 2px solid #C9A55C; outline-offset: 3px; }
