@@ -11,7 +11,6 @@ export default function Highlights() {
             <div
               key={s.label}
               data-reveal="card"
-              style={{ '--i': i }}
               className="flex flex-col-reverse items-center justify-center text-center py-7 px-3 lg:px-8"
             >
               <dt className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold mt-4 lg:mt-5">{s.label}</dt>

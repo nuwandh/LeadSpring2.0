@@ -3,9 +3,9 @@ import { event, footer } from '../../content/event.js'
 export default function Footer() {
   return (
     <footer className="w-full bg-page text-heading border-t border-gold/20">
-      <div data-reveal="fade" className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
         {/* Top row: brand + links */}
-        <div className="py-12 lg:py-14 flex flex-col md:flex-row items-center md:items-center justify-between gap-8 text-center md:text-left">
+        <div data-reveal="fade" className="py-12 lg:py-14 flex flex-col md:flex-row items-center md:items-center justify-between gap-8 text-center md:text-left">
           <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
             <img src="/images/leadspring-logo.svg" alt="Lead Spring 2.0" width="256" height="192" loading="lazy" className="h-16 w-auto" />
             <p className="font-headline text-xl text-heading">{event.tagline}</p>
@@ -21,7 +21,7 @@ export default function Footer() {
         </div>
 
         {/* Organised by */}
-        <div className="border-t border-gold/20 py-10 flex flex-col items-center gap-6">
+        <div data-reveal="fade" className="border-t border-gold/20 py-10 flex flex-col items-center gap-6">
           <span className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Organised by</span>
           <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
             <img src="/images/SLIITIEEE.svg" alt="IEEE Student Branch of SLIIT" width="249" height="37" loading="lazy" className="h-7 sm:h-10 w-auto" />
@@ -30,7 +30,7 @@ export default function Footer() {
         </div>
 
         {/* Bottom row */}
-        <div className="border-t border-gold/20 py-6 text-center">
+        <div data-reveal="fade" className="border-t border-gold/20 py-6 text-center">
           <p className="font-body text-xs text-body/80">{footer.copy}</p>
         </div>
       </div>

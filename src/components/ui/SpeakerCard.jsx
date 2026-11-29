@@ -1,7 +1,7 @@
 export default function SpeakerCard({ speaker, index }) {
   const n = String(index + 1).padStart(2, '0')
   return (
-    <article data-reveal="card" style={{ '--i': index }} className="group flex flex-col">
+    <article data-reveal="card" className="group flex flex-col">
       <div className="flex items-center gap-3 mb-3">
         <span className="font-body font-medium text-xs tracking-widest text-gold">{n}</span>
         <div className="h-px flex-1 bg-gold/30" />

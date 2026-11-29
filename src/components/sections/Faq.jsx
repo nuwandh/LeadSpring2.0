@@ -20,7 +20,7 @@ export default function Faq() {
           {items.map((item, i) => {
             const isOpen = openIndex === i
             return (
-              <div key={item.q} data-reveal="card" style={{ '--i': i }} className="rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent lg:hover:bg-[#120D26]/40 transition-colors duration-300">
+              <div key={item.q} data-reveal="card" className="rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent lg:hover:bg-[#120D26]/40 transition-colors duration-300">
                 <h3>
                   <button
                     type="button"

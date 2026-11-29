@@ -9,17 +9,16 @@ export default function About() {
         <div data-reveal="rise" className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet/10 border border-violet/20 mb-6 lg:mb-8 backdrop-blur-md">
           <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{about.tag}</span>
         </div>
-        <h2 data-reveal="rise" style={{ '--i': 1 }} className="font-headline font-medium text-[34px] sm:text-5xl md:text-[56px] text-heading max-w-4xl leading-[1.15] tracking-tight mb-5">
+        <h2 data-reveal="rise" className="font-headline font-medium text-[34px] sm:text-5xl md:text-[56px] text-heading max-w-4xl leading-[1.15] tracking-tight mb-5">
           {about.statement}
         </h2>
-        <p data-reveal="rise" style={{ '--i': 2 }} className="font-brand text-sm sm:text-base tracking-[0.3em] uppercase text-gold mb-12 lg:mb-20">{event.tagline}</p>
+        <p data-reveal="rise" className="font-brand text-sm sm:text-base tracking-[0.3em] uppercase text-gold mb-12 lg:mb-20">{event.tagline}</p>
 
         <ul className="w-full grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-0 md:divide-x divide-violet/20 text-left md:pt-6 md:border-t border-violet/20">
           {about.pillars.map((p, i) => (
             <li
               key={p.title}
               data-reveal="card"
-              style={{ '--i': i }}
               className="group p-5 md:p-0 md:py-6 md:px-12 rounded-xl md:rounded-none border border-violet/15 md:border-0 bg-[#120E22]/65 md:bg-transparent flex flex-col gap-2 md:gap-0"
             >
               <div className="flex items-center justify-between md:block">

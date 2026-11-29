@@ -69,19 +69,22 @@ html.js-motion .hero-in {
 }
 
 /* Scroll reveals (class added once by useReveal) */
+/* --sd (stagger delay) is set by useReveal for items that appear in the same moment, capped at 0.6s */
 html.js-motion [data-reveal] {
-  --ry: 48px; --rs: 1; --rd: 0.9s;
+  --ry: 60px; --rs: 1; --rd: 1.1s;
   opacity: 0;
   transform: translateY(var(--ry)) scale(var(--rs));
-  transition: opacity var(--rd) var(--ease) calc(var(--i, 0) * 0.1s), transform var(--rd) var(--ease) calc(var(--i, 0) * 0.1s),
+  transition: opacity var(--rd) var(--ease) var(--sd, 0s), transform var(--rd) var(--ease) var(--sd, 0s),
     background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
 }
-html.js-motion [data-reveal="card"] { --ry: 32px; --rd: 0.8s; }
-html.js-motion [data-reveal="row"] { --ry: 24px; --rd: 0.7s; }
-html.js-motion [data-reveal="panel"] { --ry: 40px; --rs: 0.96; --rd: 1s; }
-html.js-motion [data-reveal="fade"] { --ry: 0px; --rd: 0.9s; }
+@media (max-width: 809px) {
+  html.js-motion [data-reveal] { --ry: 40px; --rd: 0.9s; }
+}
+html.js-motion [data-reveal="panel"] { --rs: 0.96; }
+html.js-motion [data-reveal="fade"] { --ry: 0px; }
 html.js-motion [data-reveal].is-in { opacity: 1; transform: none; }
 html.js-motion [data-reveal].is-instant { transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
+html.js-motion [data-reveal].is-load { --sd: 0.9s; } /* visible at page load: starts after the hero sequence */
 
 /* Success panel after registering: simple fade */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
