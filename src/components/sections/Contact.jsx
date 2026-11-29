@@ -28,7 +28,6 @@ export default function Contact() {
                   height="112"
                   loading="lazy"
                   className="relative h-28 w-28 rounded-full object-cover border border-gold/60 ring-1 ring-inset ring-white/10"
-                  style={{ filter: 'grayscale(85%) contrast(105%)' }}
                 />
               </div>
               <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{c.role}</span>

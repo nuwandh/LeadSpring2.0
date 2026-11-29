@@ -39,21 +39,10 @@ export default function Hero() {
           <p style={{ '--hy': '32px', '--hd': '1s', '--hdelay': '0.7s' }} className="hero-in font-body font-light text-base lg:text-[17px] leading-[1.7] text-body max-w-[60ch] mb-8 lg:mb-12">
             {hero.subtext}
           </p>
-          <div style={{ '--hy': '32px', '--hd': '1s', '--hdelay': '0.75s' }} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6 mb-10 lg:mb-16">
+          <div style={{ '--hy': '32px', '--hd': '1s', '--hdelay': '0.75s' }} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
             <Button href={hero.primaryCta.href}>{hero.primaryCta.label}</Button>
             <Button href={hero.secondaryCta.href} variant="ghost">{hero.secondaryCta.label}</Button>
           </div>
-          <dl style={{ '--hy': '16px', '--hd': '0.8s', '--hdelay': '0.85s' }} className="hero-in flex flex-wrap items-center gap-x-8 gap-y-4 pt-8 border-t border-violet/20 w-full max-w-xl">
-            <div className="flex flex-col">
-              <dt className="font-body text-xs font-medium uppercase tracking-[0.14em] text-gold mb-1">Date</dt>
-              <dd className="font-body font-light text-[15px] text-heading">{event.dateText}</dd>
-            </div>
-            <div aria-hidden="true" className="w-px h-8 bg-violet/20" />
-            <div className="flex flex-col">
-              <dt className="font-body text-xs font-medium uppercase tracking-[0.14em] text-gold mb-1">Venue</dt>
-              <dd className="font-body font-light text-[15px] text-heading">{event.venueText}</dd>
-            </div>
-          </dl>
         </div>
 
         <div className="lg:col-span-5 relative flex justify-center lg:justify-end">
