@@ -24,8 +24,8 @@ export default function Footer() {
         <div data-reveal="fade" className="border-t border-gold/20 py-10 flex flex-col items-center gap-6">
           <span className="font-body text-xs font-medium uppercase tracking-[0.2em] text-gold">Organised by</span>
           <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
-            <img src="/images/SLIITIEEE.svg" alt="IEEE Student Branch of SLIIT" width="249" height="37" loading="lazy" className="h-7 sm:h-10 w-auto" />
-            <img src="/images/SLIITIAS.svg" alt="IEEE Industry Applications Society, SLIIT chapter" width="326" height="73" loading="lazy" className="h-7 sm:h-10 w-auto" />
+            <img src="/images/SLIITIEEE.svg" alt="IEEE Student Branch of SLIIT" width="249" height="37" loading="lazy" className="w-[210px] sm:w-[260px] h-auto" />
+            <img src="/images/SLIITIAS.svg" alt="IEEE Industry Applications Society, SLIIT chapter" width="326" height="73" loading="lazy" className="w-[210px] sm:w-[260px] h-auto" />
           </div>
         </div>
 
