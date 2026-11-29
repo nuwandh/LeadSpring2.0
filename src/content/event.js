@@ -34,8 +34,6 @@ export const hero = {
 export const stats = [
   { value: 'All campuses', label: 'Open to' },
   { value: 'Undergraduates', label: 'Eligibility' },
-  { value: TBA, label: 'Date' },
-  { value: TBA, label: 'Venue' },
 ]
 
 export const about = {

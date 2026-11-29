@@ -12,12 +12,10 @@ export default function Header() {
       <div className="max-w-[1440px] mx-auto h-16 lg:h-20 px-5 sm:px-8 md:px-16 flex items-center justify-between gap-3">
         <a href="#top" aria-label="Lead Spring 2.0 — back to top" className="flex items-center gap-4 min-w-0">
           <img src="/images/leadspring-logo.svg" alt="" width="256" height="192" className="h-10 lg:h-12 w-auto" />
-          <span aria-hidden="true" className="h-4 w-px bg-violet/30 hidden lg:block" />
-          <span className="font-body text-[11px] font-medium uppercase tracking-[0.16em] text-gold hidden lg:block">{event.organiser}</span>
         </a>
-        <nav aria-label="Main" className="hidden lg:flex items-center gap-10">
+        <nav aria-label="Main" className="hidden lg:flex items-center gap-9">
           {links.map((l) => (
-            <a key={l.href} href={l.href} className="font-body text-[13px] tracking-[0.06em] text-body hover:text-heading transition-colors">
+            <a key={l.href} href={l.href} className="font-body text-[16px] tracking-[0.04em] text-body hover:text-heading transition-colors">
               {l.label}
             </a>
           ))}
