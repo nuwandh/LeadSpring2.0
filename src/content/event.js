@@ -60,6 +60,7 @@ export const mystery = { title: 'Next speaker to be revealed', note: 'Stay tuned
 
 export const footer = {
   org: 'Organised by IEEE student chapters at SLIIT.',
+  copy: '© 2026 Lead Spring 2.0 · Organised by IEEE student chapters at SLIIT',
   links: [
     { label: 'About', href: '#about' },
     { label: 'Schedule', href: '#schedule' },

@@ -13,7 +13,7 @@
   --font-brand: "Cinzel", serif;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+section[id], footer[id] { scroll-margin-top: 6rem; }
 body {
   background-color: #06050C;
   color: #B4AFCE;
@@ -21,7 +21,6 @@ body {
   overflow-x: hidden;
 }
 ::selection { background: #7B5CFA; color: #fff; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .gold-gradient {
   background: linear-gradient(135deg, #F0DBA5 0%, #C9A55C 50%, #9F7B34 100%);

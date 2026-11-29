@@ -14,13 +14,6 @@ export default function Hero() {
 
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 w-full relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-8">
         <div className="lg:col-span-7 flex flex-col items-start">
-          <img
-            src="/images/LeadSpring_logo_white.svg"
-            alt="Lead Spring 2.0 logo"
-            width="147"
-            height="128"
-            className="mb-2 lg:mb-4 h-24 lg:h-32 w-auto opacity-90"
-          />
           <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-violet/10 border border-violet/25 mb-6 lg:mb-8 backdrop-blur-md">
             <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
             <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{hero.badge}</span>

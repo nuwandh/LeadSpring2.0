@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { initCleanAnchors } from './lib/scroll.js'
 import Header from './components/layout/Header.jsx'
 import Footer from './components/layout/Footer.jsx'
 import Hero from './components/sections/Hero.jsx'
@@ -10,6 +12,7 @@ import Faq from './components/sections/Faq.jsx'
 import Registration from './components/sections/Registration.jsx'
 
 export default function App() {
+  useEffect(() => initCleanAnchors(), [])
   return (
     <>
       <Header />
