@@ -49,7 +49,7 @@ export const about = {
 }
 
 export const sections = {
-  speakers: { tag: 'SPEAKERS', before: '', gold: 'Voices', after: 'worth following', sub: 'Speakers will be announced soon.' },
+  speakers: { tag: 'SPEAKERS', before: '', gold: 'Voices', after: 'worth following', sub: 'More speakers will be revealed soon.' },
   schedule: { tag: 'B2 / SCHEDULE', before: 'The', gold: 'Three', after: 'Phases' },
   partners: { tag: 'C3 / PARTNERS', before: 'Sponsors will be', gold: 'announced', after: 'soon', cta: 'Become a sponsor' },
   faq: { tag: 'D4 / FAQ', before: 'Frequently Asked', gold: 'Questions', after: '' },

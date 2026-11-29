@@ -6,6 +6,7 @@ import MysteryCard from '../ui/MysteryCard.jsx'
 
 export default function Speakers() {
   const s = sections.speakers
+  const total = speakers.length + (showMysteryCard ? 1 : 0)
   return (
     <section
       id="speakers"
@@ -17,7 +18,7 @@ export default function Speakers() {
         <div className="mb-12 lg:mb-16">
           <SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} sub={s.sub} />
         </div>
-        <div className="flex md:grid md:grid-cols-4 gap-6 md:gap-8 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-4 md:pb-0 justify-start md:justify-center">
+        <div className={`grid gap-4 sm:gap-8 mx-auto grid-cols-2 ${total <= 2 ? 'max-w-[34rem]' : total === 3 ? 'md:grid-cols-3 max-w-4xl' : 'md:grid-cols-4'}`}>
           {speakers.map((sp, i) => (
             <SpeakerCard key={sp.name} speaker={sp} index={i} />
           ))}
