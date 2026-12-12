@@ -4,13 +4,13 @@ import { sections } from '../../content/event.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
 
-export default function Faq() {
-  const s = sections.faq
+export default function Faq({ items: source = faq, heading = sections.faq, id = 'faq' }) {
+  const s = heading
   const [openIndex, setOpenIndex] = useState(-1)
-  const items = faq.filter((x) => x.a && x.a.trim())
+  const items = source.filter((x) => x.a && x.a.trim())
   if (!items.length) return null
   return (
-    <section id="faq" className="w-full py-16 lg:py-[160px] bg-violet-band text-heading relative overflow-hidden">
+    <section id={id} className="w-full py-16 lg:py-[160px] bg-violet-band text-heading relative overflow-hidden">
       <GridBackground top topH="h-[280px]" />
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col relative z-10">
         <div className="mb-10 lg:mb-16">

@@ -1,6 +1,6 @@
 import { event, footer } from '../../content/event.js'
 
-export default function Footer() {
+export default function Footer({ links = footer.links }) {
   return (
     <footer className="w-full bg-page text-heading border-t border-gold/20">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
@@ -11,7 +11,7 @@ export default function Footer() {
             <p className="font-headline text-xl text-heading">{event.tagline}</p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-body text-xs uppercase tracking-[0.14em] text-body">
-            {footer.links.map((l) => (
+            {links.map((l) => (
               <a key={l.href} href={l.href} className="hover:text-gold transition-colors">{l.label}</a>
             ))}
             {event.contactEmail && (
