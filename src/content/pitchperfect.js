@@ -167,9 +167,9 @@ export const ppPage = {
 }
 
 // ---- Registration form (Phase 5) ----
-// Master switch. false = the page shows "Registration opens soon" and no form (default until opening day).
-// Set to true only when the owner is ready to open registration.
-export const registrationOpen = false
+// Master switch. true = the registration form is shown (opened 14 Dec 2026, if this build is deployed).
+// Set to false and redeploy to hide the form: the page then shows "Registration opens soon".
+export const registrationOpen = true
 
 // Browser-side deadline, only used to hide the form and show "Submissions are closed".
 // The server (PP_DEADLINE on Vercel) is the real check. Keep both the same.
@@ -194,7 +194,7 @@ export const ppForm = {
   zip: { label: 'Submission ZIP', hint: 'One .zip with your proposal PDF and your video, up to 100 MB.', bad: 'This does not look like a ZIP file. Please create the ZIP again and choose it.' },
   choose: 'Choose file',
   change: 'Change file',
-  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the booklet rules.',
+  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the competition rules on this page.',
   security: { label: 'Security check', needed: 'Please complete the security check above.', failed: 'The security check could not load. Check your connection, turn off any content blocker, then reload this page.', unavailable: 'Registration is not available right now. Please try again later.' },
   submit: 'Register',
   fixErrors: 'Please fix the highlighted fields.',
