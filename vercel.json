@@ -1,6 +1,7 @@
 {
   "functions": {
-    "api/register.js": { "maxDuration": 30 }
+    "api/pp/start.js": { "maxDuration": 30 },
+    "api/pp/complete.js": { "maxDuration": 30 }
   },
   "rewrites": [
     { "source": "/pitch-perfect/:path*", "destination": "/index.html" }

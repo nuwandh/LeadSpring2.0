@@ -1,0 +1,57 @@
+// POST /api/pp/complete: after the browser has uploaded every file, asks Apps Script to confirm that
+// each file exists with the exact size, then marks the team Complete.
+// Accepted until 30 minutes after the deadline, only with a signed token issued before the deadline.
+// Returns { ok:true, id } or { ok:false, code, missing? }. Nothing else.
+import { send, readBody, allowedOrigin, completeClosed, deadlineMs, serverConfig, callScript, verifyToken } from '../_lib/pp.js'
+
+const STATUS = { incomplete: 409, busy: 429, error: 502 }
+
+export default async function handler(req, res) {
+  try {
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST')
+      return send(res, 405, { ok: false, code: 'error' })
+    }
+    const body = readBody(req)
+    if (!body) return send(res, 400, { ok: false, code: 'invalid' })
+    if (!allowedOrigin(req)) return send(res, 403, { ok: false, code: 'forbidden' })
+    // Up to 30 minutes after the deadline, and only for a token issued before the deadline (checked below).
+    if (completeClosed()) return send(res, 403, { ok: false, code: 'closed' })
+    const cfg = serverConfig()
+    if (!cfg.APPS_SCRIPT_URL || !cfg.FORM_TOKEN || !cfg.SIGNING_SECRET || cfg.SIGNING_SECRET.length < 32) {
+      console.error('Server is not configured (missing or weak environment variables).')
+      return send(res, 503, { ok: false, code: 'unconfigured' })
+    }
+
+    // The signed token says which team and which files (names and exact sizes) to expect.
+    const t = verifyToken(body.token)
+    if (!t || !/^PP26-[0-9]{3,}$/.test(String(t.tid)) || !Array.isArray(t.files) || t.files.length < 2 || t.files.length > 6) {
+      return send(res, 400, { ok: false, code: 'invalid' })
+    }
+    if (!Number.isFinite(t.iat)) return send(res, 400, { ok: false, code: 'invalid' })
+    if (t.iat > deadlineMs()) return send(res, 403, { ok: false, code: 'closed' })
+
+    let up
+    try {
+      up = await callScript({
+        action: 'complete',
+        teamId: t.tid,
+        files: t.files.map((f) => ({ role: f.r, name: f.n, size: f.s })),
+      })
+    } catch {
+      console.error('Registration backend failed or timed out.')
+      return send(res, 502, { ok: false, code: 'error' })
+    }
+
+    if (up && up.ok === true && typeof up.id === 'string' && up.id === t.tid) return send(res, 200, { ok: true, id: up.id })
+    const code = up && up.ok === false && STATUS[up.code] ? up.code : 'error'
+    const out = { ok: false, code }
+    if (code === 'incomplete' && Array.isArray(up.missing)) {
+      out.missing = up.missing.filter((r) => /^(zip|photo[1-5])$/.test(String(r)))
+    }
+    return send(res, STATUS[code], out)
+  } catch {
+    console.error('Unexpected error in /api/pp/complete.')
+    return send(res, 502, { ok: false, code: 'error' })
+  }
+}

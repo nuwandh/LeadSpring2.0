@@ -1,0 +1,259 @@
+// Local test for the Pitch Perfect backend (api/pp/start.js and api/pp/complete.js).
+//
+//   node scripts/test-pp.mjs                         refusal tests only (nothing reaches Apps Script)
+//   node scripts/test-pp.mjs --live                  also runs the full flow against YOUR Apps Script
+//   node scripts/test-pp.mjs --live --email me@x.com  use this leader email (the confirmation email is OFF, so it is not mailed)
+//
+// It mounts the two handlers on a temporary local server, so `vercel dev` is not needed.
+// Turnstile: uses Cloudflare's official TEST keys (always pass / always fail). Needs internet.
+// Live mode reads APPS_SCRIPT_URL and FORM_TOKEN from .env.local. It creates REAL test rows and
+// Drive files (delete them afterwards). Secrets are never printed.
+import http from 'node:http'
+import { existsSync } from 'node:fs'
+import { signToken } from '../api/_lib/pp.js'
+
+if (existsSync('.env.local')) process.loadEnvFile('.env.local')
+
+const LIVE = process.argv.includes('--live')
+const emailArg = process.argv.includes('--email') ? process.argv[process.argv.indexOf('--email') + 1] : process.env.PP_TEST_EMAIL
+const TS_PASS = '1x0000000000000000000000000000000AA' // Cloudflare test secret: always passes
+const TS_FAIL = '2x0000000000000000000000000000000AA' // Cloudflare test secret: always fails
+const TEST_SIGNING = 'test-signing-secret-test-signing-secret-1234'
+const DEAD_SCRIPT = 'http://127.0.0.1:9/never' // offline tests: proves nothing is forwarded
+
+const realScript = { url: process.env.APPS_SCRIPT_URL, token: process.env.FORM_TOKEN }
+if (LIVE && (!realScript.url || !realScript.token)) {
+  console.error('Live mode needs APPS_SCRIPT_URL and FORM_TOKEN in .env.local.')
+  process.exit(2)
+}
+
+function setEnv(overrides = {}) {
+  const base = {
+    TURNSTILE_SECRET_KEY: TS_PASS,
+    SIGNING_SECRET: TEST_SIGNING,
+    ALLOWED_ORIGINS: '',
+    PP_DEADLINE: '',
+    APPS_SCRIPT_URL: LIVE ? realScript.url : DEAD_SCRIPT,
+    FORM_TOKEN: LIVE ? realScript.token : 'offline-token',
+  }
+  for (const [k, v] of Object.entries({ ...base, ...overrides })) {
+    if (v === '' || v === undefined) delete process.env[k]
+    else process.env[k] = v
+  }
+}
+
+// ---- tiny local server that runs the real handlers ----
+const handlers = {
+  '/api/pp/start': (await import('../api/pp/start.js')).default,
+  '/api/pp/complete': (await import('../api/pp/complete.js')).default,
+}
+const server = http.createServer((req, res) => {
+  const chunks = []
+  req.on('data', (c) => chunks.push(c))
+  req.on('end', async () => {
+    const raw = Buffer.concat(chunks).toString('utf8')
+    if ((req.headers['content-type'] || '').includes('application/json')) {
+      try { req.body = JSON.parse(raw) } catch { req.body = raw }
+    }
+    res.status = (c) => { res.statusCode = c; return res }
+    res.json = (o) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)) }
+    const h = handlers[req.url]
+    if (!h) { res.statusCode = 404; return res.end() }
+    await h(req, res)
+  })
+})
+await new Promise((r) => server.listen(0, '127.0.0.1', r))
+const BASE = `http://127.0.0.1:${server.address().port}`
+
+async function post(path, body, { headers = {}, method = 'POST' } = {}) {
+  const r = await fetch(BASE + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', Origin: BASE, ...headers },
+    body: method === 'GET' ? undefined : JSON.stringify(body),
+  })
+  let json = null
+  try { json = await r.json() } catch { /* empty */ }
+  return { status: r.status, json }
+}
+
+// ---- valid payload builder ----
+const stamp = Date.now()
+const leaderEmail = emailArg || `pp-test-${stamp}@example.com`
+const member = (i, extra = {}) => ({
+  name: `Test Member ${i + 1}`,
+  university: 'Test University',
+  whatsapp: `07123456${String(10 + i).padStart(2, '0')}`,
+  email: i === 0 ? leaderEmail : `pp-test-${stamp}-m${i + 1}@example.com`,
+  photo: { type: 'image/jpeg', size: 3000 },
+  ...extra,
+})
+const valid = (over = {}) => ({
+  teamName: `Test Team ${stamp}`,
+  projectTitle: 'Test Project',
+  consent: true,
+  zip: { name: 'submission.zip', size: 20000 },
+  members: [member(0)],
+  turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+  website: '',
+  ...over,
+})
+
+// ---- test runner ----
+let passed = 0
+let failed = 0
+function check(name, cond, detail = '') {
+  if (cond) { passed++; console.log(`  PASS  ${name}`) }
+  else { failed++; console.log(`  FAIL  ${name} ${detail}`) }
+}
+const is = (r, status, code) => r.status === status && (code === undefined || (r.json && r.json.code === code))
+const show = (r) => `(got ${r.status} ${JSON.stringify(r.json)})`
+
+console.log('\nRefusals (nothing may reach Apps Script)')
+setEnv()
+let r = await post('/api/pp/start', {}, { method: 'GET' })
+check('GET is refused', is(r, 405), show(r))
+r = await post('/api/pp/start', valid(), { headers: { Origin: 'https://evil.example' } })
+check('wrong origin is refused', is(r, 403, 'forbidden'), show(r))
+r = await post('/api/pp/start', valid(), { headers: { Origin: '' } })
+check('missing origin is refused', is(r, 403, 'forbidden'), show(r))
+r = await post('/api/pp/start', valid({ website: 'http://spam.example' }))
+check('honeypot gets a fake success and no token', is(r, 200) && r.json.ok === true && !r.json.token, show(r))
+r = await post('/api/pp/start', valid({ turnstileToken: '' }))
+check('missing Turnstile token is refused', is(r, 403, 'bot'), show(r))
+setEnv({ TURNSTILE_SECRET_KEY: TS_FAIL })
+r = await post('/api/pp/start', valid())
+check('bad Turnstile (always-fail key) is refused', is(r, 403, 'bot'), show(r))
+setEnv()
+r = await post('/api/pp/start', valid({ zip: { name: 'submission.rar', size: 20000 } }))
+check('wrong ZIP type is refused', is(r, 400, 'invalid') && r.json.fields.zip, show(r))
+r = await post('/api/pp/start', valid({ members: [member(0, { photo: { type: 'image/gif', size: 3000 } })] }))
+check('wrong photo type is refused', is(r, 400, 'invalid') && r.json.fields['members.0.photo'], show(r))
+r = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: 100 * 1024 * 1024 + 1 } }))
+check('oversize ZIP (100 MB + 1 byte) is refused', is(r, 400, 'invalid') && r.json.fields.zip, show(r))
+r = await post('/api/pp/start', valid({ members: [member(0, { photo: { type: 'image/png', size: 5 * 1024 * 1024 + 1 } })] }))
+check('oversize photo (5 MB + 1 byte) is refused', is(r, 400, 'invalid') && r.json.fields['members.0.photo'], show(r))
+r = await post('/api/pp/start', valid({ members: [] }))
+check('0 members is refused', is(r, 400, 'invalid') && r.json.fields.members, show(r))
+r = await post('/api/pp/start', valid({ members: [0, 1, 2, 3, 4, 5].map((i) => member(i)) }))
+check('6 members is refused', is(r, 400, 'invalid') && r.json.fields.members, show(r))
+r = await post('/api/pp/start', valid({ consent: false }))
+check('missing consent is refused', is(r, 400, 'invalid') && r.json.fields.consent, show(r))
+r = await post('/api/pp/start', valid({ members: [member(0, { email: 'not-an-email', whatsapp: '123', name: '' })] }))
+check('bad email, phone and name are refused', is(r, 400, 'invalid') && r.json.fields['members.0.email'] && r.json.fields['members.0.whatsapp'] && r.json.fields['members.0.name'], show(r))
+r = await post('/api/pp/start', valid({ members: [member(0, { photo: undefined })] }))
+check('missing photo is refused', is(r, 400, 'invalid') && r.json.fields['members.0.photo'], show(r))
+const big = await fetch(BASE + '/api/pp/start', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify({ x: 'y'.repeat(20000) }) })
+check('oversize request body is refused', big.status === 400, `(got ${big.status})`)
+// A signed token as /api/pp/start would issue it (fake team 9999: never a real one).
+const mkToken = (iatMs, expMs = Date.now() + 3600000, extra = {}) =>
+  signToken({ v: 1, tid: 'PP26-9999', iat: iatMs, exp: expMs, files: [{ r: 'zip', n: 'PP26-9999_submission.zip', s: 1 }, { r: 'photo1', n: 'PP26-9999_M1_photo.jpg', s: 1 }], ...extra })
+const token = mkToken(Date.now())
+setEnv({ PP_DEADLINE: '2020-01-01T00:00:00+05:30' })
+r = await post('/api/pp/start', valid())
+check('start after the deadline is refused', is(r, 403, 'closed'), show(r))
+r = await post('/api/pp/complete', { token })
+check('complete long after the deadline is refused', is(r, 403, 'closed'), show(r))
+
+console.log('\nDeadline and the 30-minute complete window')
+const MIN = 60000
+const isoAgo = (m) => new Date(Date.now() - m * MIN).toISOString()
+setEnv({ PP_DEADLINE: isoAgo(10) })
+r = await post('/api/pp/start', valid())
+check('start 10 minutes after the deadline is refused (start closes exactly at the deadline)', is(r, 403, 'closed'), show(r))
+r = await post('/api/pp/complete', { token: mkToken(Date.now() - 20 * MIN) })
+check('complete 10 min after the deadline, token issued before it: accepted (reaches Apps Script)', r.json && r.json.code !== 'closed' && r.json.code !== 'invalid' && r.json.code !== 'forbidden', show(r))
+r = await post('/api/pp/complete', { token: mkToken(Date.now() - 5 * MIN) })
+check('complete with a token issued AFTER the deadline is refused', is(r, 403, 'closed'), show(r))
+r = await post('/api/pp/complete', { token: mkToken(undefined, undefined, { iat: undefined }) })
+check('complete with a token that has no issue time is refused', is(r, 400, 'invalid'), show(r))
+setEnv({ PP_DEADLINE: isoAgo(29) })
+r = await post('/api/pp/complete', { token: mkToken(Date.now() - 40 * MIN) })
+check('complete 29 min after the deadline: still accepted', r.json && r.json.code !== 'closed' && r.json.code !== 'invalid', show(r))
+setEnv({ PP_DEADLINE: isoAgo(31) })
+r = await post('/api/pp/complete', { token: mkToken(Date.now() - 40 * MIN) })
+check('complete 31 min after the deadline: refused', is(r, 403, 'closed'), show(r))
+setEnv({ PP_DEADLINE: 'not a date' })
+r = await post('/api/pp/start', valid())
+check('an unreadable PP_DEADLINE closes start (fail closed)', is(r, 403, 'closed'), show(r))
+r = await post('/api/pp/complete', { token })
+check('an unreadable PP_DEADLINE closes complete (fail closed)', is(r, 403, 'closed'), show(r))
+setEnv()
+r = await post('/api/pp/complete', { token: 'garbage' })
+check('complete with a garbage token is refused', is(r, 400, 'invalid'), show(r))
+r = await post('/api/pp/complete', { token: token.slice(0, -2) + 'xx' })
+check('complete with a tampered token is refused', is(r, 400, 'invalid'), show(r))
+const expired = mkToken(Date.now() - 7200000, Date.now() - 1)
+r = await post('/api/pp/complete', { token: expired })
+check('complete with an expired token is refused', is(r, 400, 'invalid'), show(r))
+r = await post('/api/pp/complete', {}, { headers: { Origin: 'https://evil.example' } })
+check('complete from a wrong origin is refused', is(r, 403, 'forbidden'), show(r))
+setEnv({ SIGNING_SECRET: 'short' })
+r = await post('/api/pp/start', valid())
+check('a weak SIGNING_SECRET fails closed', is(r, 503, 'unconfigured'), show(r))
+setEnv()
+
+// ---- live flow against the real Apps Script ----
+async function put(url, bytes, type) {
+  const r2 = await fetch(url, { method: 'PUT', headers: { 'Content-Type': type, Origin: BASE }, body: new Uint8Array(bytes) })
+  return r2.status
+}
+if (LIVE) {
+  console.log(`\nLive flow (REAL Apps Script and Drive; the confirmation email is OFF; leader email ${emailArg ? 'given' : 'is a throwaway @example.com address'})`)
+  setEnv()
+  const zipBytes = 20000
+  const photoBytes = 3000
+  let s = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: zipBytes }, members: [member(0, { photo: { type: 'image/jpeg', size: photoBytes } })] }))
+  check('start returns a token and 2 upload links', is(s, 200) && s.json.ok && s.json.token && s.json.uploads.length === 2, show(s))
+  if (s.json && s.json.token) {
+    check('no personal data or team ID in the response', !JSON.stringify(s.json).includes(leaderEmail) && !/PP26-/.test(JSON.stringify(s.json.uploads)), '')
+    r = await post('/api/pp/complete', { token: s.json.token })
+    check('complete BEFORE uploading says incomplete (zip + photo1 missing)', is(r, 409, 'incomplete') && r.json.missing.includes('zip') && r.json.missing.includes('photo1'), show(r))
+    const [zipUp, photoUp] = s.json.uploads
+    // Deliberately 1 byte short of the size declared at start. Google refuses it (HTTP 400 for a short final chunk,
+    // or 308 "resume incomplete"); either way no file is created. 200/201 here would mean a wrong-sized ZIP got in.
+    const shortStatus = await put(zipUp.url, zipBytes - 1, 'application/zip')
+    check('a ZIP 1 byte shorter than declared is NOT accepted by Drive (400/308)', [400, 308].includes(shortStatus), `(got ${shortStatus})`)
+    check('photo upload accepted', [200, 201].includes(await put(photoUp.url, photoBytes, 'image/jpeg')))
+    r = await post('/api/pp/complete', { token: s.json.token })
+    check('complete with a ZIP that is 1 byte too small says incomplete (zip)', is(r, 409, 'incomplete') && r.json.missing.length === 1 && r.json.missing[0] === 'zip', show(r))
+
+    // The team is still Incomplete: starting again with the same leader email reuses it (old files are trashed).
+    s = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: zipBytes }, members: [member(0, { photo: { type: 'image/jpeg', size: photoBytes } })] }))
+    check('start again for an Incomplete team works', is(s, 200) && s.json.ok, show(s))
+    const [zip2, photo2] = s.json.uploads
+    await put(zip2.url, zipBytes, 'application/zip')
+    await put(photo2.url, photoBytes, 'image/jpeg')
+    r = await post('/api/pp/complete', { token: s.json.token })
+    check('complete after correct uploads returns the team ID', is(r, 200) && r.json.ok && /^PP26-[0-9]{3,}$/.test(r.json.id), show(r))
+    const teamId = r.json && r.json.id
+    if (teamId) console.log(`        team ID: ${teamId}`)
+    r = await post('/api/pp/complete', { token: s.json.token })
+    check('complete twice returns the same ID (no second email)', is(r, 200) && r.json.id === teamId, show(r))
+    r = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: zipBytes }, members: [member(0)] }))
+    check('same leader email after Complete is refused (duplicate)', is(r, 409, 'duplicate') && !JSON.stringify(r.json).includes('PP26-'), show(r))
+  }
+
+  // 2-member team and a formula-looking name
+  const email2 = `pp-test-${stamp}-b@example.com`
+  s = await post('/api/pp/start', valid({
+    teamName: '=HYPERLINK("http://x","click")',
+    zip: { name: 'a.zip', size: 1000 },
+    members: [member(0, { email: email2, name: '+Formula Name', photo: { type: 'image/png', size: 500 } }), member(1, { photo: { type: 'image/jpeg', size: 600 } })],
+  }))
+  check('start for a 2-member team returns 3 upload links', is(s, 200) && s.json.uploads && s.json.uploads.length === 3, show(s))
+  if (s.json && s.json.uploads) {
+    const u = s.json.uploads
+    await put(u[0].url, 1000, 'application/zip')
+    await put(u[1].url, 500, 'image/png')
+    r = await post('/api/pp/complete', { token: s.json.token })
+    check('complete with member 2 photo missing says incomplete (photo2)', is(r, 409, 'incomplete') && r.json.missing.length === 1 && r.json.missing[0] === 'photo2', show(r))
+    await put(u[2].url, 600, 'image/jpeg')
+    r = await post('/api/pp/complete', { token: s.json.token })
+    check('complete after the last photo works', is(r, 200) && r.json.ok, show(r))
+  }
+  console.log('\nTest rows and Drive folders were created. Delete them from the Sheet and Drive when done.')
+}
+
+server.close()
+console.log(`\n${passed} passed, ${failed} failed${LIVE ? '' : '  (run with --live to test the full flow against Apps Script)'}`)
+process.exit(failed ? 1 : 0)

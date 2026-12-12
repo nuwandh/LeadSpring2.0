@@ -1,63 +1,111 @@
 /**
- * Lead Spring 2.0 — registration backend (Google Apps Script, bound to the Google Sheet).
+ * Lead Spring 2.0 — Pitch Perfect backend (Google Apps Script, bound to the Google Sheet).
  *
- * - Only doPost is exposed. It never returns Sheet data.
- * - Called only by the Vercel function /api/register (never by the browser).
- * - Script Property FORM_TOKEN must match the "token" sent by that function.
- * - Run setup() once from the editor to create the "Registrations" sheet.
- * Validation rules mirror src/lib/validation.js — keep both in sync.
+ * - Only doPost is exposed. It never returns Sheet or Drive data, and never the access token.
+ * - Called only by the Vercel functions api/pp/start.js and api/pp/complete.js (never by the browser).
+ * - Script Property FORM_TOKEN must match the "token" those functions send.
+ * - Run setup() once from the editor (it creates the Drive folder and the PP_Teams / PP_Members tabs).
+ * - "start":    validates, reuses or creates the team (ID PP26-001...), makes the Drive folder and one
+ *               resumable upload link per file, and returns the links.
+ * - "complete": checks every file exists in the team folder with the exact size and marks the team Complete.
+ *               The confirmation email is OFF (see SEND_CONFIRMATION_EMAIL below).
+ * Validation mirrors src/lib/validation.js. Keep both in sync.
+ *
+ * appsscript.json (Project Settings > "Show appsscript.json manifest file"). The email scope is NOT included
+ * while the confirmation email is off:
+ * {
+ *   "timeZone": "Asia/Colombo",
+ *   "exceptionLogging": "STACKDRIVER",
+ *   "runtimeVersion": "V8",
+ *   "oauthScopes": [
+ *     "https://www.googleapis.com/auth/spreadsheets",
+ *     "https://www.googleapis.com/auth/drive",
+ *     "https://www.googleapis.com/auth/script.external_request"
+ *   ],
+ *   "webapp": { "executeAs": "USER_DEPLOYING", "access": "ANYONE_ANONYMOUS" }
+ * }
+ *
+ * TO TURN THE CONFIRMATION EMAIL BACK ON:
+ *   1. Set SEND_CONFIRMATION_EMAIL = true (just below).
+ *   2. Add "https://www.googleapis.com/auth/script.send_mail" to oauthScopes in appsscript.json.
+ *   3. Run setup() once and approve the email permission.
+ *   4. Deploy > Manage deployments > pencil > Version: New version > Deploy (the URL stays the same).
  */
 
-var SHEET_NAME = 'Registrations';
-var HEADERS = [
-  'Timestamp', 'Registration ID', 'Full Name', 'Student Registration Number', 'Email', 'WhatsApp',
-  'Faculty', 'University / Institute', 'University (Other)', 'Degree Programme', 'Year & Semester',
-  'Leadership Skill to Improve', 'Expectations from Webinar 01', 'Undergraduate Confirmed', 'Submission ID'
-];
+/** Master switch. false = no confirmation email is sent and no email permission is needed. */
+var SEND_CONFIRMATION_EMAIL = false;
 
-var CAMPUSES = [
-  'SLIIT', 'University of Moratuwa', 'University of Colombo', 'University of Peradeniya',
-  'University of Sri Jayewardenepura', 'University of Kelaniya', 'University of Ruhuna',
-  'NSBM', 'IIT', 'KDU', 'Open University', 'Other'
+var ROOT_NAME = 'LeadSpring 2.0 - Pitch Perfect';
+var TEAMS_TAB = 'PP_Teams';
+var MEMBERS_TAB = 'PP_Members';
+var TEAM_HEADERS = [
+  'Team ID', 'Created', 'Updated', 'Status', 'Team Name', 'Project Title', 'Member Count', 'Leader Email',
+  'Folder Link', 'Folder ID', 'ZIP File ID', 'Confirmation Email'
 ];
-var YEARS = [
-  'Year 1 Semester 1', 'Year 1 Semester 2', 'Year 2 Semester 1', 'Year 2 Semester 2',
-  'Year 3 Semester 1', 'Year 3 Semester 2', 'Year 4 Semester 1', 'Year 4 Semester 2'
-];
+var MEMBER_HEADERS = ['Team ID', 'Member No', 'Name', 'University', 'WhatsApp', 'Email', 'Photo File ID'];
 
-var ID_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-var MAX_BODY_CHARS = 5000;
+var TZ = 'Asia/Colombo';
+var ZIP_MAX = 104857600;   // 100 MB
+var PHOTO_MAX = 5242880;   // 5 MB
+var PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png' };
+var MAX_BODY_CHARS = 8000;
 var MAX_PER_MINUTE = 30;
-var LOCK_WAIT_MS = 10000; // keep shorter than the Vercel function's 15s wait for this script
+var LOCK_WAIT_MS = 10000;
+var ORIGIN_RE = /^https?:\/\/[A-Za-z0-9.-]{1,200}(:[0-9]{1,5})?$/;
+var SESSION_ENDPOINT = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size';
+var SESSION_PREFIX = 'https://www.googleapis.com/upload/drive/v3/files?';
+var CONTACT_LINES = 'Risadi Weerasinghe: +94 72 725 0101\nSiluni Geevindi: +94 77 393 5677';
 
 // ---------------------------------------------------------------- setup
 
-/** Run once from the Apps Script editor. Safe to run twice. */
+/**
+ * Run once from the Apps Script editor. Safe to run twice. Approve the permissions when asked.
+ * Creates or reuses the Drive folder and the two tabs. Never touches other tabs or their data.
+ * Asks for the email permission only when SEND_CONFIRMATION_EMAIL is true.
+ */
 function setup() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-
-  // Only touch the sheet if it holds no data rows (header row only, or empty).
-  if (sheet.getLastRow() > 1) {
-    console.log('Setup stopped: the Registrations sheet already has data rows. Nothing was changed. ' +
-      'Move or delete the old data (or use a new sheet) and run setup() again.');
-    return;
-  }
-  sheet.clear();
-  var cols = sheet.getMaxColumns();
-  if (cols < HEADERS.length) sheet.insertColumnsAfter(cols, HEADERS.length - cols);
-  // Plain-text format on every column so nothing is turned into a formula, number or date.
-  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).setNumberFormat('@');
-  sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
-  sheet.setFrozenRows(1);
-
   var props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('NEXT_NUMBER')) props.setProperty('NEXT_NUMBER', '1');
 
+  var it = DriveApp.getFoldersByName(ROOT_NAME);
+  var root = it.hasNext() ? it.next() : DriveApp.createFolder(ROOT_NAME);
+  props.setProperty('PP_ROOT_FOLDER_ID', root.getId());
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ensureTab_(ss, TEAMS_TAB, TEAM_HEADERS);
+  ensureTab_(ss, MEMBERS_TAB, MEMBER_HEADERS);
+
+  if (!props.getProperty('PP_NEXT_NUMBER')) props.setProperty('PP_NEXT_NUMBER', '1');
+
+  if (SEND_CONFIRMATION_EMAIL) {
+    // Asks for the email permission now (sends nothing).
+    console.log('Email permission OK. Daily email quota left: ' + MailApp.getRemainingDailyQuota());
+  } else {
+    console.log('Confirmation email is OFF (SEND_CONFIRMATION_EMAIL = false). No email permission needed.');
+  }
   if (!props.getProperty('FORM_TOKEN')) {
     console.warn('FORM_TOKEN is not set yet. Add it in Project Settings > Script properties.');
   }
-  console.log('Setup complete.');
+  console.log('Setup complete. Drive folder "' + ROOT_NAME + '" and tabs ' + TEAMS_TAB + ' / ' + MEMBERS_TAB + ' are ready.');
+}
+
+function ensureTab_(ss, name, headers) {
+  var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+  if (sheet.getLastRow() > 0) return; // already has content: leave it alone
+  if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+  // Plain-text format so nothing is turned into a formula, number or date.
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).setNumberFormat('@');
+  sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+}
+
+/**
+ * Optional check from the editor: does Google accept a session request that carries an Origin header?
+ * Logs only a status. Creates no file.
+ */
+function selfTest() {
+  var folderId = PropertiesService.getScriptProperties().getProperty('PP_ROOT_FOLDER_ID');
+  var r = createSession_(folderId, 'selftest.zip', 1000, 'application/zip', 'http://localhost:3000');
+  console.log(r.ok ? 'OK: Google accepted the Origin header and returned a session URL.' : 'FAILED: ' + JSON.stringify(r));
 }
 
 // ---------------------------------------------------------------- entry point
@@ -65,168 +113,332 @@ function setup() {
 function doPost(e) {
   try {
     var raw = e && e.postData && e.postData.contents;
-    if (!raw || typeof raw !== 'string' || raw.length > MAX_BODY_CHARS) return reply({ ok: false, code: 'invalid' });
-
+    if (!raw || typeof raw !== 'string' || raw.length > MAX_BODY_CHARS) return reply_({ ok: false, code: 'invalid' });
     var data;
-    try { data = JSON.parse(raw); } catch (parseErr) { return reply({ ok: false, code: 'invalid' }); }
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return reply({ ok: false, code: 'invalid' });
+    try { data = JSON.parse(raw); } catch (parseErr) { return reply_({ ok: false, code: 'invalid' }); }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return reply_({ ok: false, code: 'invalid' });
 
     var expected = PropertiesService.getScriptProperties().getProperty('FORM_TOKEN');
-    if (!expected || typeof data.token !== 'string' || data.token !== expected) return reply({ ok: false, code: 'error' });
+    if (!expected || typeof data.token !== 'string' || !safeEqual_(data.token, expected)) return reply_({ ok: false, code: 'error' });
 
-    // Honeypot: bots fill it. Pretend success, write nothing.
-    if (data.website !== undefined && data.website !== null && String(data.website).trim() !== '') {
-      return reply({ ok: true, id: 'LS26-' + randomDigits(4) + '-' + randomChars(4) });
-    }
-
-    var checked = validate(data);
-    if (!checked.ok) return reply({ ok: false, code: 'invalid', fields: checked.fields });
-    var v = checked.values;
-
-    var lock = LockService.getScriptLock();
-    try {
-      lock.waitLock(LOCK_WAIT_MS);
-    } catch (lockErr) {
-      return reply({ ok: false, code: 'busy' });
-    }
-    try {
-      return reply(register(v));
-    } finally {
-      lock.releaseLock();
-    }
+    if (data.action === 'start') return reply_(start_(data));
+    if (data.action === 'complete') return reply_(complete_(data));
+    return reply_({ ok: false, code: 'invalid' });
   } catch (err) {
     console.error('doPost failed', err && err.name); // no personal data in logs
-    return reply({ ok: false, code: 'error' });
+    return reply_({ ok: false, code: 'error' });      // fail closed
   }
 }
 
-/** Runs inside the script lock: submissionId check -> rate limit -> duplicate check -> ID -> append. */
-function register(v) {
-  // Fail closed: any error returns "error" and nothing more is written.
+// ---------------------------------------------------------------- start
+
+function start_(d) {
+  var checked = validateStart_(d);
+  if (!checked.ok) return { ok: false, code: 'invalid' };
+  var v = checked.values;
+
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(LOCK_WAIT_MS); } catch (lockErr) { return { ok: false, code: 'busy' }; }
+  var team;
   try {
-    return registerUnsafe(v);
+    team = prepareTeam_(v);
   } catch (err) {
-    console.error('register failed', err && err.name); // no personal data in logs
-    return { ok: false, code: 'error' };
+    console.error('prepareTeam failed', err && err.name);
+    team = { ok: false, code: 'error' };
+  } finally {
+    lock.releaseLock();
   }
+  if (!team.ok) return team;
+
+  // Upload links are made outside the lock (they only call Drive).
+  var files = [{ role: 'zip', name: team.id + '_submission.zip', size: v.zipSize, type: 'application/zip' }];
+  for (var i = 0; i < v.members.length; i++) {
+    var m = v.members[i];
+    files.push({ role: 'photo' + (i + 1), name: team.id + '_M' + (i + 1) + '_photo.' + PHOTO_TYPES[m.photoType], size: m.photoSize, type: m.photoType });
+  }
+  var uploads = [];
+  for (var f = 0; f < files.length; f++) {
+    var s = createSession_(team.folderId, files[f].name, files[f].size, files[f].type, v.origin);
+    if (!s.ok) return { ok: false, code: 'error' }; // the team stays Incomplete; a retry reuses it
+    uploads.push({ role: files[f].role, name: files[f].name, size: files[f].size, url: s.url });
+  }
+  return { ok: true, teamId: team.id, uploads: uploads };
 }
 
-function registerUnsafe(v) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  if (!sheet) { console.error('Sheet missing: run setup()'); return { ok: false, code: 'error' }; }
+/** Runs inside the script lock. Reuses an Incomplete team of the same leader email, or creates a new one. */
+function prepareTeam_(v) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var teams = ss.getSheetByName(TEAMS_TAB);
+  var members = ss.getSheetByName(MEMBERS_TAB);
+  if (!teams || !members) { console.error('Tabs missing: run setup()'); return { ok: false, code: 'error' }; }
+  var tc = cols_(teams, TEAM_HEADERS);
+  var mc = cols_(members, MEMBER_HEADERS);
+  if (!tc || !mc) { console.error('Headers missing: run setup()'); return { ok: false, code: 'error' }; }
+  if (!underRateLimit_()) return { ok: false, code: 'busy' };
 
-  // Columns are found by header name, not position.
-  var head = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
-  var col = {};
-  for (var h = 0; h < HEADERS.length; h++) {
-    col[HEADERS[h]] = head.indexOf(HEADERS[h]);
-    if (col[HEADERS[h]] === -1) { console.error('Header missing: run setup()'); return { ok: false, code: 'error' }; }
-  }
-
-  var lastRow = sheet.getLastRow();
-  var rows = lastRow > 1 ? sheet.getRange(2, 1, lastRow - 1, head.length).getValues() : [];
-
-  // 1. Safe retry: same submissionId returns the same ID.
+  var leader = norm_(v.members[0].email);
+  var width = Math.max(teams.getLastColumn(), TEAM_HEADERS.length);
+  var lastRow = teams.getLastRow();
+  var rows = lastRow > 1 ? teams.getRange(2, 1, lastRow - 1, width).getValues() : [];
+  var found = -1;
   for (var i = 0; i < rows.length; i++) {
-    if (String(rows[i][col['Submission ID']]) === v.submissionId) return { ok: true, id: String(rows[i][col['Registration ID']]) };
+    if (norm_(rows[i][tc['Leader Email']]) === leader) { found = i; break; }
+  }
+  var now = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+  var id, folder, rowNumber, row;
+
+  if (found >= 0) {
+    row = rows[found];
+    if (String(row[tc['Status']]) === 'Complete') return { ok: false, code: 'duplicate' }; // never reveals the ID
+    id = String(row[tc['Team ID']]);
+    rowNumber = found + 2;
+    folder = null;
+    try { folder = DriveApp.getFolderById(String(row[tc['Folder ID']])); if (folder.isTrashed()) folder = null; } catch (e1) { folder = null; }
+    if (folder) {
+      var old = folder.getFiles();
+      while (old.hasNext()) old.next().setTrashed(true); // old files from the earlier attempt
+      folder.setName(folderName_(id, v.projectTitle));
+    }
+  } else {
+    var props = PropertiesService.getScriptProperties();
+    var n = parseInt(props.getProperty('PP_NEXT_NUMBER'), 10);
+    if (!(n >= 1)) n = 1;
+    props.setProperty('PP_NEXT_NUMBER', String(n + 1)); // bumped before writing: a number is never reused
+    id = 'PP26-' + pad_(n, 3);
+    row = [];
+    for (var c = 0; c < width; c++) row.push('');
+    row[tc['Team ID']] = id;
+    row[tc['Created']] = now;
+    rowNumber = 0;
+    folder = null;
+  }
+  if (!folder) {
+    var rootId = PropertiesService.getScriptProperties().getProperty('PP_ROOT_FOLDER_ID');
+    if (!rootId) return { ok: false, code: 'error' };
+    folder = DriveApp.getFolderById(rootId).createFolder(folderName_(id, v.projectTitle));
   }
 
-  // 2. Global limit (cache-based, simple).
-  if (!underRateLimit()) return { ok: false, code: 'busy' };
+  row[tc['Updated']] = now;
+  row[tc['Status']] = 'Incomplete';
+  row[tc['Team Name']] = safeText_(v.teamName);
+  row[tc['Project Title']] = safeText_(v.projectTitle);
+  row[tc['Member Count']] = String(v.members.length);
+  row[tc['Leader Email']] = safeText_(v.members[0].email);
+  row[tc['Folder Link']] = folder.getUrl();
+  row[tc['Folder ID']] = folder.getId();
+  row[tc['ZIP File ID']] = '';
+  row[tc['Confirmation Email']] = '';
+  if (rowNumber) teams.getRange(rowNumber, 1, 1, width).setValues([row]);
+  else teams.appendRow(row);
 
-  // 3. Duplicate: same email OR same university + registration number (case-insensitive).
-  var email = norm(v.email);
-  var campusKey = norm(v.campus === 'Other' ? v.campusOther : v.campus);
-  var student = norm(v.studentId);
-  for (var j = 0; j < rows.length; j++) {
-    var r = rows[j];
-    var uni = r[col['University / Institute']];
-    var rowCampus = norm(uni === 'Other' ? r[col['University (Other)']] : uni);
-    if (norm(r[col['Email']]) === email || (rowCampus === campusKey && norm(r[col['Student Registration Number']]) === student)) {
-      return { ok: false, code: 'duplicate' }; // never reveals the existing ID
+  // Replace this team's member rows.
+  var mLast = members.getLastRow();
+  if (mLast > 1) {
+    var ids = members.getRange(2, mc['Team ID'] + 1, mLast - 1, 1).getValues();
+    for (var r = ids.length - 1; r >= 0; r--) {
+      if (String(ids[r][0]) === id) members.deleteRow(r + 2);
     }
   }
+  var mWidth = Math.max(members.getLastColumn(), MEMBER_HEADERS.length);
+  for (var k = 0; k < v.members.length; k++) {
+    var out = [];
+    for (var z = 0; z < mWidth; z++) out.push('');
+    out[mc['Team ID']] = id;
+    out[mc['Member No']] = String(k + 1);
+    out[mc['Name']] = safeText_(v.members[k].name);
+    out[mc['University']] = safeText_(v.members[k].university);
+    out[mc['WhatsApp']] = v.members[k].whatsapp; // normalised 07XXXXXXXX, plain-text column
+    out[mc['Email']] = safeText_(v.members[k].email);
+    members.appendRow(out);
+  }
+  return { ok: true, id: id, folderId: folder.getId() };
+}
 
-  // 4. New ID. The counter is bumped before writing, so a number is never reused.
-  var props = PropertiesService.getScriptProperties();
-  var n = parseInt(props.getProperty('NEXT_NUMBER'), 10);
-  if (!(n >= 1)) n = 1;
-  props.setProperty('NEXT_NUMBER', String(n + 1));
-  var id = 'LS26-' + pad(n, 4) + '-' + randomChars(4);
+// ---------------------------------------------------------------- complete
 
-  var out = [];
-  for (var c = 0; c < head.length; c++) out.push('');
-  out[col['Timestamp']] = Utilities.formatDate(new Date(), 'Asia/Colombo', "yyyy-MM-dd'T'HH:mm:ss");
-  out[col['Registration ID']] = id;
-  out[col['Full Name']] = safeText(v.fullName);
-  out[col['Student Registration Number']] = safeText(v.studentId);
-  out[col['Email']] = safeText(v.email);
-  out[col['WhatsApp']] = v.whatsapp; // normalised 07XXXXXXXX; plain-text column
-  out[col['Faculty']] = safeText(v.faculty);
-  out[col['University / Institute']] = v.campus;
-  out[col['University (Other)']] = safeText(v.campusOther);
-  out[col['Degree Programme']] = safeText(v.degree);
-  out[col['Year & Semester']] = v.year;
-  out[col['Leadership Skill to Improve']] = safeText(v.leadershipSkill);
-  out[col['Expectations from Webinar 01']] = safeText(v.expectations);
-  out[col['Undergraduate Confirmed']] = 'Yes';
-  out[col['Submission ID']] = v.submissionId;
-  sheet.appendRow(out);
-  return { ok: true, id: id };
+function complete_(d) {
+  var teamId = str_(d.teamId);
+  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !Array.isArray(d.files) || d.files.length < 2 || d.files.length > 6) return { ok: false, code: 'invalid' };
+  var want = [];
+  for (var i = 0; i < d.files.length; i++) {
+    var f = d.files[i];
+    if (!f || typeof f !== 'object' || typeof f.role !== 'string' || typeof f.name !== 'string' || !isFinite(f.size) || Math.floor(f.size) !== f.size || f.size < 1) return { ok: false, code: 'invalid' };
+    var okName = f.role === 'zip'
+      ? f.name === teamId + '_submission.zip'
+      : /^photo[1-5]$/.test(f.role) && new RegExp('^' + teamId + '_M' + f.role.charAt(5) + '_photo\\.(jpg|png)$').test(f.name);
+    if (!okName) return { ok: false, code: 'invalid' };
+    want.push({ role: f.role, name: f.name, size: f.size });
+  }
+
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(LOCK_WAIT_MS); } catch (lockErr) { return { ok: false, code: 'busy' }; }
+  try {
+    return completeLocked_(teamId, want);
+  } catch (err) {
+    console.error('complete failed', err && err.name);
+    return { ok: false, code: 'error' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function completeLocked_(teamId, want) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var teams = ss.getSheetByName(TEAMS_TAB);
+  var members = ss.getSheetByName(MEMBERS_TAB);
+  if (!teams || !members) return { ok: false, code: 'error' };
+  var tc = cols_(teams, TEAM_HEADERS);
+  var mc = cols_(members, MEMBER_HEADERS);
+  if (!tc || !mc) return { ok: false, code: 'error' };
+
+  var width = Math.max(teams.getLastColumn(), TEAM_HEADERS.length);
+  var lastRow = teams.getLastRow();
+  var rows = lastRow > 1 ? teams.getRange(2, 1, lastRow - 1, width).getValues() : [];
+  var at = -1;
+  for (var i = 0; i < rows.length; i++) { if (String(rows[i][tc['Team ID']]) === teamId) { at = i; break; } }
+  if (at < 0) return { ok: false, code: 'error' };
+  var row = rows[at];
+  if (String(row[tc['Status']]) === 'Complete') return { ok: true, id: teamId }; // safe retry: no second email
+
+  // The files asked for must be exactly this team's zip + one photo per member.
+  var count = parseInt(row[tc['Member Count']], 10);
+  var roles = {};
+  for (var w = 0; w < want.length; w++) roles[want[w].role] = true;
+  if (want.length !== count + 1 || !roles.zip) return { ok: false, code: 'invalid' };
+  for (var p = 1; p <= count; p++) { if (!roles['photo' + p]) return { ok: false, code: 'invalid' }; }
+
+  var folder;
+  try { folder = DriveApp.getFolderById(String(row[tc['Folder ID']])); } catch (e1) { return { ok: false, code: 'error' }; }
+  var ids = {};
+  var missing = [];
+  for (var j = 0; j < want.length; j++) {
+    var it = folder.getFilesByName(want[j].name);
+    var hit = '';
+    while (it.hasNext()) {
+      var file = it.next();
+      if (file.getSize() === want[j].size) { hit = file.getId(); break; }
+    }
+    if (hit) ids[want[j].role] = hit; else missing.push(want[j].role);
+  }
+  if (missing.length) return { ok: false, code: 'incomplete', missing: missing };
+
+  var now = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+  row[tc['Status']] = 'Complete';
+  row[tc['Updated']] = now;
+  row[tc['ZIP File ID']] = ids.zip;
+  teams.getRange(at + 2, 1, 1, width).setValues([row]);
+
+  var mLast = members.getLastRow();
+  var mWidth = Math.max(members.getLastColumn(), MEMBER_HEADERS.length);
+  var mrows = mLast > 1 ? members.getRange(2, 1, mLast - 1, mWidth).getValues() : [];
+  var leaderName = '';
+  for (var m = 0; m < mrows.length; m++) {
+    if (String(mrows[m][mc['Team ID']]) !== teamId) continue;
+    var no = String(mrows[m][mc['Member No']]);
+    members.getRange(m + 2, mc['Photo File ID'] + 1).setValue(ids['photo' + no] || '');
+    if (no === '1') leaderName = unquote_(mrows[m][mc['Name']]);
+  }
+
+  // Confirmation email: OFF unless SEND_CONFIRMATION_EMAIL is true. Only runs when a team becomes Complete
+  // (a second complete for a Complete team returns above, so nothing is sent twice).
+  // A failure here must not fail the registration. The Sheet records Off, Sent or Failed.
+  var mailStatus = 'Off';
+  if (SEND_CONFIRMATION_EMAIL) {
+    mailStatus = 'Sent';
+    try {
+      MailApp.sendEmail({
+        to: unquote_(row[tc['Leader Email']]),
+        subject: 'Pitch Perfect registration confirmed: ' + teamId,
+        body: [
+          'Hello ' + leaderName + ',',
+          '',
+          'Your team "' + unquote_(row[tc['Team Name']]) + '" is registered for Pitch Perfect.',
+          '',
+          'Team ID: ' + teamId,
+          '',
+          'Please keep this ID. To change your submission before 27 December 2026, contact the Program Co-Leads:',
+          CONTACT_LINES,
+          '',
+          'LeadSpring 2.0'
+        ].join('\n'),
+        name: 'LeadSpring 2.0'
+      });
+    } catch (mailErr) {
+      mailStatus = 'Failed';
+      console.error('Confirmation email failed', mailErr && mailErr.name);
+    }
+  }
+  teams.getRange(at + 2, tc['Confirmation Email'] + 1).setValue(mailStatus);
+  return { ok: true, id: teamId };
+}
+
+// ---------------------------------------------------------------- Drive upload sessions
+
+/** Creates a resumable session and returns { ok, url } only. The access token stays in here. */
+function createSession_(folderId, name, size, type, origin) {
+  if (!folderId) return { ok: false, code: 'error' };
+  var res = UrlFetchApp.fetch(SESSION_ENDPOINT, {
+    method: 'post',
+    contentType: 'application/json; charset=UTF-8',
+    payload: JSON.stringify({ name: name, parents: [folderId] }),
+    headers: {
+      Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+      'X-Upload-Content-Type': type,
+      'X-Upload-Content-Length': String(size),
+      Origin: origin
+    },
+    followRedirects: false,
+    muteHttpExceptions: true
+  });
+  var status = res.getResponseCode();
+  if (status !== 200) return { ok: false, code: 'drive_error', status: status }; // a number only, never Google's text
+  var headers = res.getAllHeaders();
+  var url = '';
+  for (var k in headers) {
+    if (String(k).toLowerCase() === 'location') url = String([].concat(headers[k])[0]);
+  }
+  if (url.indexOf(SESSION_PREFIX) !== 0) return { ok: false, code: 'error' };
+  return { ok: true, url: url };
 }
 
 // ---------------------------------------------------------------- validation
 
-function validate(d) {
-  var f = {};
-  var v = {};
-  v.fullName = str(d.fullName);
-  v.campus = str(d.campus);
-  v.campusOther = str(d.campusOther);
-  v.studentId = str(d.studentId);
-  v.faculty = str(d.faculty);
-  v.leadershipSkill = str(d.leadershipSkill);
-  v.expectations = str(d.expectations);
-  v.degree = str(d.degree);
-  v.year = str(d.year);
-  v.email = str(d.email).toLowerCase();
-  v.submissionId = str(d.submissionId);
-
-  if (v.fullName.length < 2 || v.fullName.length > 100) f.fullName = 'Invalid name.';
-  if (CAMPUSES.indexOf(v.campus) === -1) f.campus = 'Invalid campus.';
-  if (v.campus === 'Other') {
-    if (v.campusOther.length < 2 || v.campusOther.length > 100) f.campusOther = 'Invalid campus name.';
-  } else {
-    v.campusOther = '';
+function validateStart_(d) {
+  var v = { members: [] };
+  v.origin = str_(d.origin);
+  v.teamName = str_(d.teamName);
+  v.projectTitle = str_(d.projectTitle);
+  v.zipSize = Number(d.zipSize);
+  if (!ORIGIN_RE.test(v.origin)) return { ok: false };
+  if (!okText_(v.teamName, 2, 100) || !okText_(v.projectTitle, 2, 100)) return { ok: false };
+  if (!isFinite(v.zipSize) || Math.floor(v.zipSize) !== v.zipSize || v.zipSize < 1 || v.zipSize > ZIP_MAX) return { ok: false };
+  if (!Array.isArray(d.members) || d.members.length < 1 || d.members.length > 5) return { ok: false };
+  for (var i = 0; i < d.members.length; i++) {
+    var m = d.members[i];
+    if (!m || typeof m !== 'object') return { ok: false };
+    var out = {
+      name: str_(m.name),
+      university: str_(m.university),
+      email: str_(m.email).toLowerCase(),
+      whatsapp: normalisePhone_(m.whatsapp),
+      photoType: str_(m.photoType),
+      photoSize: Number(m.photoSize)
+    };
+    if (!okText_(out.name, 2, 100) || !okText_(out.university, 2, 100)) return { ok: false };
+    if (out.email.length > 254 || /[\u0000-\u001F\u007F]/.test(out.email) || !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(out.email) || out.email.split('@').length !== 2) return { ok: false };
+    if (!out.whatsapp) return { ok: false };
+    if (!PHOTO_TYPES.hasOwnProperty(out.photoType)) return { ok: false };
+    if (!isFinite(out.photoSize) || Math.floor(out.photoSize) !== out.photoSize || out.photoSize < 1 || out.photoSize > PHOTO_MAX) return { ok: false };
+    v.members.push(out);
   }
-  if (v.studentId.length < 3 || v.studentId.length > 30 || !/^[A-Za-z0-9\-\/]+$/.test(v.studentId)) f.studentId = 'Invalid student ID.';
-  if (v.faculty.length < 2 || v.faculty.length > 100) f.faculty = 'Invalid faculty.';
-  if (v.leadershipSkill.length > 500) f.leadershipSkill = 'Too long.';
-  if (v.expectations.length > 500) f.expectations = 'Too long.';
-  if (v.degree.length < 2 || v.degree.length > 100) f.degree = 'Invalid degree programme.';
-  if (YEARS.indexOf(v.year) === -1) f.year = 'Invalid year.';
-  if (v.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(v.email) || v.email.split('@').length !== 2) f.email = 'Invalid email.';
-  v.whatsapp = normalisePhone(d.whatsapp);
-  if (!v.whatsapp) f.whatsapp = 'Invalid WhatsApp number.';
-  if (d.undergrad !== true) f.undergrad = 'Undergraduate confirmation required.';
-  if (!/^[A-Za-z0-9\-]{8,64}$/.test(v.submissionId)) f.submissionId = 'Invalid submission.';
-
-  // No control characters in free-text fields.
-  var texts = ['fullName', 'campusOther', 'studentId', 'faculty', 'degree', 'email'];
-  for (var i = 0; i < texts.length; i++) {
-    if (/[\u0000-\u001F\u007F]/.test(v[texts[i]])) f[texts[i]] = 'Invalid characters.';
-  }
-  // Optional answers may contain line breaks and tabs, but no other control characters.
-  var longs = ['leadershipSkill', 'expectations'];
-  for (var q = 0; q < longs.length; q++) {
-    if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(v[longs[q]])) f[longs[q]] = 'Invalid characters.';
-  }
-
-  for (var k in f) { if (f.hasOwnProperty(k)) return { ok: false, fields: f }; }
   return { ok: true, values: v };
 }
 
-function normalisePhone(raw) {
+function okText_(s, min, max) {
+  return s.length >= min && s.length <= max && !/[\u0000-\u001F\u007F]/.test(s);
+}
+
+function normalisePhone_(raw) {
   var s = (typeof raw === 'string' ? raw : '').replace(/[\s\-]/g, '');
   if (/^\+947\d{8}$/.test(s)) s = '0' + s.slice(3);
   else if (/^947\d{8}$/.test(s)) s = '0' + s.slice(2);
@@ -236,40 +448,48 @@ function normalisePhone(raw) {
 // ---------------------------------------------------------------- helpers
 
 /** Formula-injection guard: a leading = + - @ tab or CR gets an apostrophe in front. */
-function safeText(s) {
+function safeText_(s) {
   s = String(s);
   return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
 }
 
-/** Comparison key: trimmed, lower case, without the apostrophe added by safeText. */
-function norm(s) {
-  return String(s === null || s === undefined ? '' : s).replace(/^'/, '').trim().toLowerCase();
+/** Undo safeText_ (for the email and for comparisons). */
+function unquote_(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/^'/, '');
 }
 
-function str(x) {
+function norm_(s) {
+  return unquote_(s).trim().toLowerCase();
+}
+
+function str_(x) {
   return (typeof x === 'string' ? x : '').trim();
 }
 
-function pad(n, width) {
+function pad_(n, width) {
   var s = String(n);
   while (s.length < width) s = '0' + s;
   return s;
 }
 
-function randomChars(n) {
-  var out = '';
-  for (var i = 0; i < n; i++) out += ID_CHARS.charAt(Math.floor(Math.random() * ID_CHARS.length));
+/** Column positions by header name, or null if a header is missing. */
+function cols_(sheet, headers) {
+  var head = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
+  var out = {};
+  for (var i = 0; i < headers.length; i++) {
+    out[headers[i]] = head.indexOf(headers[i]);
+    if (out[headers[i]] === -1) return null;
+  }
   return out;
 }
 
-function randomDigits(n) {
-  var out = '';
-  for (var i = 0; i < n; i++) out += String(Math.floor(Math.random() * 10));
-  return out;
+function folderName_(id, title) {
+  var clean = String(title).replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+  return clean ? id + ' - ' + clean : id;
 }
 
-/** More than MAX_PER_MINUTE new registrations in one minute => "busy". Called inside the lock. */
-function underRateLimit() {
+/** More than MAX_PER_MINUTE new "start" requests in one minute => busy. Called inside the lock. */
+function underRateLimit_() {
   var cache = CacheService.getScriptCache();
   var key = 'rl_' + Math.floor(Date.now() / 60000);
   var count = parseInt(cache.get(key) || '0', 10);
@@ -278,6 +498,13 @@ function underRateLimit() {
   return true;
 }
 
-function reply(obj) {
+function reply_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function safeEqual_(a, b) {
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }

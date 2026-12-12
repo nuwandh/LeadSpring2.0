@@ -1,50 +1,16 @@
-// Validation rules. Keep in sync with apps-script/Code.gs (server re-checks everything).
-export const CAMPUSES = [
-  'SLIIT',
-  'University of Moratuwa',
-  'University of Colombo',
-  'University of Peradeniya',
-  'University of Sri Jayewardenepura',
-  'University of Kelaniya',
-  'University of Ruhuna',
-  'NSBM',
-  'IIT',
-  'KDU',
-  'Open University',
-  'Other',
-]
-export const YEARS = [
-  'Year 1 Semester 1',
-  'Year 1 Semester 2',
-  'Year 2 Semester 1',
-  'Year 2 Semester 2',
-  'Year 3 Semester 1',
-  'Year 3 Semester 2',
-  'Year 4 Semester 1',
-  'Year 4 Semester 2',
-]
-
-export const FIELD_ORDER = ['fullName', 'studentId', 'email', 'whatsapp', 'faculty', 'campus', 'campusOther', 'degree', 'year', 'leadershipSkill', 'expectations', 'undergrad']
-
-export const emptyValues = {
-  fullName: '',
-  studentId: '',
-  email: '',
-  whatsapp: '',
-  faculty: '',
-  campus: '',
-  campusOther: '',
-  degree: '',
-  year: '',
-  leadershipSkill: '',
-  expectations: '',
-  undergrad: false,
+// Pitch Perfect validation. Used by the server (api/pp/start.js) and by the form (Phase 5).
+// Keep in sync with apps-script/Code.gs, which re-checks everything.
+export const LIMITS = {
+  zipBytes: 100 * 1024 * 1024, // 100 MB
+  photoBytes: 5 * 1024 * 1024, // 5 MB
+  minMembers: 1,
+  maxMembers: 5,
 }
+export const PHOTO_TYPES = ['image/jpeg', 'image/png']
 
 const EMAIL_MSG = 'Enter a valid email, e.g. name@example.com.'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/
-const CONTROL_RE = { test: (v) => [...String(v)].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127) }
-const STUDENT_ID_RE = /^[A-Za-z0-9\-/]+$/
+const hasControl = (v) => [...String(v)].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
 
 // Returns a 10-digit mobile number 07XXXXXXXX, or null.
 export function normalisePhone(raw) {
@@ -56,76 +22,96 @@ export function normalisePhone(raw) {
 
 function lenCheck(v, min, max, label) {
   if (!v) return `Please enter ${label}.`
-  if (CONTROL_RE.test(v)) return 'Please remove invalid characters.'
+  if (hasControl(v)) return 'Please remove invalid characters.'
   if (v.length < min) return `${label[0].toUpperCase() + label.slice(1)} must be at least ${min} characters.`
   if (v.length > max) return `${label[0].toUpperCase() + label.slice(1)} must be at most ${max} characters.`
   return ''
 }
 
-export function validateField(name, rawValue, values = {}) {
-  const v = typeof rawValue === 'string' ? rawValue.trim() : rawValue
-  switch (name) {
-    case 'fullName':
-      return lenCheck(v, 2, 100, 'your full name')
-    case 'campus':
-      return CAMPUSES.includes(v) ? '' : 'Please choose your university or campus.'
-    case 'campusOther':
-      if (values.campus !== 'Other') return ''
-      return lenCheck(v, 2, 100, 'your university or campus name')
-    case 'studentId': {
-      const e = lenCheck(v, 3, 30, 'your student registration number')
-      if (e) return e
-      return STUDENT_ID_RE.test(v) ? '' : 'Registration number can only use letters, numbers, hyphens (-) and slashes (/).'
-    }
-    case 'faculty':
-      return lenCheck(v, 2, 100, 'your faculty')
-    case 'leadershipSkill':
-    case 'expectations':
-      if (!v) return ''
-      if (CONTROL_RE.test(v.split('\n').join('').split('\r').join('').split('\t').join(''))) return 'Please remove invalid characters.'
-      return v.length > 500 ? 'Please keep this to 500 characters or fewer.' : ''
-    case 'degree':
-      return lenCheck(v, 2, 100, 'your degree programme')
-    case 'year':
-      return YEARS.includes(v) ? '' : 'Please choose your year and semester.'
-    case 'email':
-      if (!v) return 'Please enter your email address.'
-      if (v.length > 254) return 'Email must be at most 254 characters.'
-      if (CONTROL_RE.test(v) || (v.match(/@/g) || []).length !== 1) return EMAIL_MSG
-      return EMAIL_RE.test(v) && v.split('@')[1].includes('.') ? '' : EMAIL_MSG
-    case 'whatsapp':
-      if (!v) return 'Please enter your WhatsApp number.'
-      return normalisePhone(v) ? '' : 'Enter a 10-digit mobile number, e.g. 0712345678.'
-    case 'undergrad':
-      return v === true ? '' : 'Please confirm that you are currently an undergraduate.'
-    default:
-      return ''
-  }
+export function checkEmail(v) {
+  if (!v) return 'Please enter an email address.'
+  if (v.length > 254) return 'Email must be at most 254 characters.'
+  if (hasControl(v) || (v.match(/@/g) || []).length !== 1) return EMAIL_MSG
+  return EMAIL_RE.test(v) ? '' : EMAIL_MSG
 }
 
-export function validateAll(values) {
+export function checkPhone(v) {
+  if (!v) return 'Please enter a WhatsApp number.'
+  return normalisePhone(v) ? '' : 'Enter a 10-digit mobile number, e.g. 0712345678.'
+}
+
+export function checkSize(size, max, label) {
+  if (!Number.isInteger(size) || size < 1) return `Please choose ${label}.`
+  if (size > max) return `${label[0].toUpperCase() + label.slice(1)} is too large (maximum ${Math.round(max / 1048576)} MB).`
+  return ''
+}
+
+export function checkZip(zip) {
+  if (!zip || typeof zip !== 'object') return 'Please choose your ZIP file.'
+  if (typeof zip.name !== 'string' || !/\.zip$/i.test(zip.name.trim())) return 'The submission must be a .zip file.'
+  return checkSize(zip.size, LIMITS.zipBytes, 'your ZIP file')
+}
+
+export function checkPhoto(photo) {
+  if (!photo || typeof photo !== 'object') return 'Please choose a photo.'
+  if (!PHOTO_TYPES.includes(photo.type)) return 'The photo must be a JPG or PNG.'
+  return checkSize(photo.size, LIMITS.photoBytes, 'the photo')
+}
+
+const str = (x) => (typeof x === 'string' ? x.trim() : '')
+
+/**
+ * Validates a registration start request.
+ * Input:  { teamName, projectTitle, consent, zip:{name,size}, members:[{name,university,whatsapp,email,photo:{type,size}}] }
+ * Output: { errors, clean }. errors is { fieldKey: message } (keys like "members.0.email"); clean is only used when errors is empty.
+ * clean:  { teamName, projectTitle, zipSize, members:[{name,university,whatsapp,email,photoType,photoSize}] }
+ */
+export function validateStart(p) {
   const errors = {}
-  for (const name of FIELD_ORDER) {
-    const e = validateField(name, values[name], values)
-    if (e) errors[name] = e
-  }
-  return errors
-}
+  const src = p && typeof p === 'object' ? p : {}
+  const clean = { teamName: str(src.teamName), projectTitle: str(src.projectTitle), zipSize: 0, members: [] }
 
-// Trimmed, normalised payload fields (without token / submissionId).
-export function cleanValues(values) {
-  return {
-    fullName: values.fullName.trim(),
-    campus: values.campus,
-    campusOther: values.campus === 'Other' ? values.campusOther.trim() : '',
-    studentId: values.studentId.trim(),
-    faculty: values.faculty.trim(),
-    leadershipSkill: values.leadershipSkill.trim(),
-    expectations: values.expectations.trim(),
-    degree: values.degree.trim(),
-    year: values.year,
-    email: values.email.trim().toLowerCase(),
-    whatsapp: normalisePhone(values.whatsapp),
-    undergrad: values.undergrad === true,
+  const t = lenCheck(clean.teamName, 2, 100, 'your team name')
+  if (t) errors.teamName = t
+  const pt = lenCheck(clean.projectTitle, 2, 100, 'your project title')
+  if (pt) errors.projectTitle = pt
+  if (src.consent !== true) errors.consent = 'Please agree to continue.'
+
+  const zipErr = checkZip(src.zip)
+  if (zipErr) errors.zip = zipErr
+  else clean.zipSize = src.zip.size
+
+  const list = Array.isArray(src.members) ? src.members : null
+  if (!list || list.length < LIMITS.minMembers || list.length > LIMITS.maxMembers) {
+    errors.members = `A team needs ${LIMITS.minMembers} to ${LIMITS.maxMembers} members.`
+    return { errors, clean }
   }
+  list.forEach((m, i) => {
+    const mm = m && typeof m === 'object' ? m : {}
+    const out = {
+      name: str(mm.name),
+      university: str(mm.university),
+      whatsapp: '',
+      email: str(mm.email).toLowerCase(),
+      photoType: '',
+      photoSize: 0,
+    }
+    const e1 = lenCheck(out.name, 2, 100, 'the full name')
+    if (e1) errors[`members.${i}.name`] = e1
+    const e2 = lenCheck(out.university, 2, 100, 'the university or institution')
+    if (e2) errors[`members.${i}.university`] = e2
+    const e3 = checkPhone(str(mm.whatsapp))
+    if (e3) errors[`members.${i}.whatsapp`] = e3
+    else out.whatsapp = normalisePhone(mm.whatsapp)
+    const e4 = checkEmail(out.email)
+    if (e4) errors[`members.${i}.email`] = e4
+    const e5 = checkPhoto(mm.photo)
+    if (e5) errors[`members.${i}.photo`] = e5
+    else {
+      out.photoType = mm.photo.type
+      out.photoSize = mm.photo.size
+    }
+    clean.members.push(out)
+  })
+  return { errors, clean }
 }

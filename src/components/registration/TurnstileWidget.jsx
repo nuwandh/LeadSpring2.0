@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { turnstileSiteKey } from '../../lib/api.js'
+import { turnstileSiteKey } from '../../lib/turnstile.js'
 
 const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 let loader = null
