@@ -1,4 +1,5 @@
-import { ppPage as c } from '../../content/pitchperfect.js'
+import { ppPage as c, registrationOpen } from '../../content/pitchperfect.js'
+import PitchPerfectForm from '../registration/PitchPerfectForm.jsx'
 import { contacts } from '../../content/contacts.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
@@ -198,10 +199,16 @@ export function PpRegister() {
       <GridBackground bottom bottomH="h-[480px]" glow />
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col items-center relative z-10">
         <div className="mb-10 lg:mb-14"><SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} /></div>
-        <div data-reveal="fade" className="w-full max-w-[620px] p-8 sm:p-12 rounded-3xl frosted-glass text-center">
-          <p className="font-headline font-medium text-3xl sm:text-4xl text-heading">{s.status}</p>
-          <p className="font-body font-light text-base leading-[1.7] text-body mt-3">{s.note}</p>
-        </div>
+        {registrationOpen ? (
+          <div data-reveal="fade" className="w-full max-w-[860px] p-5 sm:p-10 rounded-3xl frosted-glass">
+            <PitchPerfectForm />
+          </div>
+        ) : (
+          <div data-reveal="fade" className="w-full max-w-[620px] p-8 sm:p-12 rounded-3xl frosted-glass text-center">
+            <p className="font-headline font-medium text-3xl sm:text-4xl text-heading">{s.status}</p>
+            <p className="font-body font-light text-base leading-[1.7] text-body mt-3">{s.note}</p>
+          </div>
+        )}
       </div>
     </section>
   )

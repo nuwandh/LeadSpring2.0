@@ -150,6 +150,9 @@ export const ppPage = {
     after: '',
     status: 'Registration opens soon',
     note: 'The registration form will appear here when it opens.',
+    // Shown by the form after the deadline. The server decides for real (PP_DEADLINE); this only hides the form.
+    closedTitle: 'Submissions are closed',
+    closedNote: 'The deadline for Round 01 has passed. If you have a question, contact the Program Co-Leads.',
   },
 
   help: {
@@ -160,5 +163,74 @@ export const ppPage = {
     sub: 'Contact the Program Co-Leads.',
     // Matched by role in contacts.js, so numbers are kept in one place.
     roles: ['Program Co-Lead 01', 'Program Co-Lead 02'],
+  },
+}
+
+// ---- Registration form (Phase 5) ----
+// Master switch. false = the page shows "Registration opens soon" and no form (default until opening day).
+// Set to true only when the owner is ready to open registration.
+export const registrationOpen = false
+
+// Browser-side deadline, only used to hide the form and show "Submissions are closed".
+// The server (PP_DEADLINE on Vercel) is the real check. Keep both the same.
+export const submissionsCloseAt = '2026-12-27T23:59:59+05:30'
+
+export const ppForm = {
+  intro: 'Fill in your details, choose your files, then press Register. Keep this page open until the upload finishes.',
+  teamHeading: 'Your team',
+  teamName: { label: 'Team name' },
+  projectTitle: { label: 'Project title' },
+  membersHeading: 'Team members',
+  membersNote: 'Member 1 is the team leader. A team has 1 to 5 members.',
+  memberTitle: (n) => (n === 1 ? 'Member 1 (team leader)' : `Member ${n}`),
+  name: { label: 'Full name' },
+  university: { label: 'University or academic institution' },
+  whatsapp: { label: 'WhatsApp number', placeholder: '07XXXXXXXX' },
+  email: { label: 'Email', leaderHint: 'The leader’s email identifies your team.' },
+  photo: { label: 'Professional photo', hint: 'JPG or PNG, up to 5 MB.' },
+  addMember: 'Add a team member',
+  removeMember: 'Remove',
+  filesHeading: 'Your submission',
+  zip: { label: 'Submission ZIP', hint: 'One .zip with your proposal PDF and your video, up to 100 MB.', bad: 'This does not look like a ZIP file. Please create the ZIP again and choose it.' },
+  choose: 'Choose file',
+  change: 'Change file',
+  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the booklet rules.',
+  security: { label: 'Security check', needed: 'Please complete the security check above.', failed: 'The security check could not load. Check your connection, turn off any content blocker, then reload this page.', unavailable: 'Registration is not available right now. Please try again later.' },
+  submit: 'Register',
+  fixErrors: 'Please fix the highlighted fields.',
+  upload: {
+    heading: 'Uploading your submission',
+    warn: 'Keep this tab open until it says you are registered.',
+    starting: 'Checking your details…',
+    completing: 'Confirming your files…',
+    retry: 'Retry upload',
+    retryConfirm: 'Try again',
+  },
+  success: {
+    tag: 'REGISTERED',
+    title: 'Your team is registered',
+    idLabel: 'Your team ID',
+    copy: 'Copy ID',
+    copied: 'Copied',
+    shot: 'Take a screenshot of this screen now and keep it. Quote your team ID if you contact the organisers.',
+    change: 'To change your submission, contact the Program Co-Leads.',
+  },
+  help: 'Need help? Call a Program Co-Lead:',
+  msg: {
+    network: 'We could not reach the server. Check your internet connection. Your details and files are still here.',
+    error: 'Something went wrong on our side and nothing was saved. Please try again in a few minutes. Your details and files are still here.',
+    busy: 'Many teams are registering right now. Please wait a minute and try again. Your details and files are still here.',
+    bot: 'The security check did not pass. Please complete it again and press Register.',
+    invalid: 'Some details were not accepted. Please check the highlighted fields.',
+    restart: 'The upload session could not continue (it may have expired). Your details and files are still here. Complete the security check and press Register again; the files will upload again from the start.',
+    duplicateTitle: 'This team is already registered',
+    duplicate: 'A team with this leader email has already been registered. If this was you, your registration is complete and nothing more is needed. If you think this is a mistake, or you need to change your submission, please call a Program Co-Lead.',
+    closedTitle: 'Submissions are closed',
+    closed: 'The deadline has passed, so we cannot accept this registration. Please call a Program Co-Lead if you have a question.',
+    failTitle: 'We could not finish your registration',
+    interrupted: 'The upload was interrupted. This can happen if your internet connection dropped. Your details are still here. Press Retry upload to continue.',
+    offline: 'Your internet connection dropped, so the upload stopped. Reconnect, then press Retry upload. Your details are still here.',
+    missing: 'Some files did not arrive. Press Retry upload and we will send them again.',
+    completeFailed: 'All files were sent, but we could not confirm them yet. Press Try again.',
   },
 }
