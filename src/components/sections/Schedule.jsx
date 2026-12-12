@@ -2,6 +2,7 @@ import { schedule } from '../../content/schedule.js'
 import { sections } from '../../content/event.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
+import WebinarAction from '../ui/WebinarAction.jsx'
 
 export default function Schedule() {
   const s = sections.schedule
@@ -22,8 +23,11 @@ export default function Schedule() {
               <h3 className="lg:col-span-4 font-headline font-medium text-2xl lg:text-3xl text-heading group-hover:text-gold transition-colors">
                 {row.n} / {row.name}
               </h3>
-              <p className="lg:col-span-5 font-body font-light text-base lg:text-[17px] leading-[1.7] text-body">{row.description}</p>
-              <span className="lg:col-span-3 lg:text-right font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{row.time}</span>
+              <p className="lg:col-span-4 font-body font-light text-base lg:text-[17px] leading-[1.7] text-body">{row.description}</p>
+              <div className="lg:col-span-4 flex flex-col items-start lg:items-end gap-3 mt-2 lg:mt-0">
+                <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{row.date}</span>
+                <WebinarAction webinar={row} />
+              </div>
             </li>
           ))}
         </ol>

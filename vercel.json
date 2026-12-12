@@ -2,6 +2,9 @@
   "functions": {
     "api/register.js": { "maxDuration": 30 }
   },
+  "rewrites": [
+    { "source": "/pitch-perfect/:path*", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

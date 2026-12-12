@@ -26,7 +26,7 @@ export const hero = {
   titleGold: 'Next',
   titleAfter: 'Wave',
   subtext: 'A premier leadership summit empowering undergraduates from any campus to make their defining move.',
-  primaryCta: { label: 'Make your move', href: '#register' },
+  primaryCta: { label: 'Make your move', href: '#pitch-perfect' },
   secondaryCta: { label: 'View schedule', href: '#schedule' },
   imageAlt: 'Black chess knight piece with gold accents',
 }
@@ -51,7 +51,6 @@ export const sections = {
   schedule: { tag: 'SCHEDULE', before: 'The', gold: 'Three', after: 'Webinars' },
   partners: { tag: 'PARTNERS', before: 'Sponsors will be', gold: 'announced', after: 'soon', cta: 'Become a sponsor' },
   faq: { tag: 'FAQ', before: 'Frequently Asked', gold: 'Questions', after: '' },
-  register: { tag: 'REGISTRATION', before: 'Secure Your', gold: 'Seat', after: '', sub: 'Register for the LEADSPRING 2.0 Webinar Series.' },
 }
 
 export const mystery = { title: 'Next speaker to be revealed', note: 'Stay tuned' }
@@ -62,7 +61,7 @@ export const footer = {
   links: [
     { label: 'About', href: '#about' },
     { label: 'Schedule', href: '#schedule' },
-    { label: 'Register', href: '#register' },
+    { label: 'Pitch Perfect', href: '#pitch-perfect' },
     { label: 'Contact', href: '#contact' },
   ],
 }

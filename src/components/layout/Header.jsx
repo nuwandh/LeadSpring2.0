@@ -33,7 +33,7 @@ export default function Header() {
           ))}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <Button href="#register" variant="small">Register</Button>
+          <Button href="#pitch-perfect" variant="small">Pitch Perfect</Button>
           <button
             ref={btnRef}
             type="button"

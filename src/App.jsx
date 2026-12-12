@@ -11,7 +11,7 @@ import Speakers from './components/sections/Speakers.jsx'
 import Schedule from './components/sections/Schedule.jsx'
 import Partners from './components/sections/Partners.jsx'
 import Faq from './components/sections/Faq.jsx'
-import Registration from './components/sections/Registration.jsx'
+import PitchPerfect from './components/sections/PitchPerfect.jsx'
 import Contact from './components/sections/Contact.jsx'
 
 export default function App() {
@@ -29,7 +29,7 @@ export default function App() {
         <Schedule />
         <Partners />
         <Faq />
-        <Registration />
+        <PitchPerfect />
         <Contact />
       </main>
       <Footer />
