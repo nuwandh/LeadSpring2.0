@@ -5,3 +5,4 @@ dist
 .vercel
 *.md
 .claude/
+.vercel
