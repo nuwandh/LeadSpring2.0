@@ -7,6 +7,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { event } from '../src/content/event.js'
 import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/event.js'
 import { ppPage, ppForm, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
+import { universities, OTHER_UNIVERSITY } from '../src/content/universities.js'
 import { schedule } from '../src/content/schedule.js'
 import { faq } from '../src/content/faq.js'
 import { DEFAULT_DEADLINE } from '../api/_lib/pp.js'
@@ -111,6 +112,12 @@ check('rules shown on the success screen', usesRules('src/components/registratio
 const faqText = JSON.stringify(ppPage.faq.items)
 check('FAQ answers the 4 rules', allRules.every((re) => re.test(faqText)) || (/register only once/i.test(faqText) && /cannot be changed after you submit/i.test(faqText) && /Send the new PDF to the Program Co-Leads/i.test(faqText) && /cannot attend for a valid reason, such as illness, contact the Program Co-Leads/i.test(faqText)))
 check('no text still says a submission or details can be changed by the team', !/change (my|your|our) (submission|details)|edit your submission|Change my details/i.test(JSON.stringify({ ppPage, ppForm }) + read('src/components/registration/PitchPerfectForm.jsx')))
+
+console.log('\nUniversity drop-down')
+check('list has at least 25 universities, no duplicates, no empty names', universities.length >= 25 && new Set(universities.map((u) => u.toLowerCase())).size === universities.length && universities.every((u) => u.trim() === u && u.length >= 2 && u.length <= 100))
+check('list is sorted A to Z', JSON.stringify(universities) === JSON.stringify([...universities].sort((a, b) => a.localeCompare(b, 'en'))))
+check('the "Other" marker cannot clash with a real name', !universities.includes(OTHER_UNIVERSITY))
+check('form uses the drop-down and the "Other" box', /universities\.map/.test(read('src/components/registration/PitchPerfectForm.jsx')) && /OTHER_UNIVERSITY/.test(read('src/components/registration/PitchPerfectForm.jsx')))
 
 console.log('\nContent rules')
 check('Webinar 03 date is "To be announced"', schedule.find((w) => w.n === '03').date === 'To be announced')

@@ -202,7 +202,7 @@ export const ppForm = {
   membersNote: 'Member 1 is the team leader. A team has 1 to 5 members.',
   memberTitle: (n) => (n === 1 ? 'Member 1 (team leader)' : `Member ${n}`),
   name: { label: 'Full name' },
-  university: { label: 'University or academic institution' },
+  university: { label: 'University or academic institution' }, // choices live in src/content/universities.js
   whatsapp: { label: 'WhatsApp number', placeholder: '07XXXXXXXX' },
   email: { label: 'Email', leaderHint: 'The leader’s email identifies your team.' },
   photo: { label: 'Professional photo', hint: 'JPG or PNG, up to 5 MB.' },

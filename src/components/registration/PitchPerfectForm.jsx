@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { universities, OTHER_UNIVERSITY, universityText as ut } from '../../content/universities.js'
 import { ppForm as t, ppPage, submissionsCloseAt, registrationRules } from '../../content/pitchperfect.js'
 import { LIMITS, validateStart } from '../../lib/validation.js'
 import { turnstileSiteKey } from '../../lib/turnstile.js'
 import { startRequest, completeRequest, putFile, detectPhotoType, looksLikePdf, formatBytes, formatEta } from '../../lib/ppRegister.js'
 import TurnstileWidget from './TurnstileWidget.jsx'
-import { Field, TextInput, FileBox, fieldId, labelCls } from './Fields.jsx'
+import { Field, TextInput, FileBox, fieldId, labelCls, inputCls } from './Fields.jsx'
 import { UploadPanel, SuccessPanel, FailPanel, ClosedPanel, HelpNumbers } from './Panels.jsx'
 
 const CLOSES_MS = Date.parse(submissionsCloseAt)
@@ -18,7 +19,8 @@ const FILE_ACCEPT_PDF = '.pdf,application/pdf'
 const MEMBER_FIELDS = ['name', 'university', 'whatsapp', 'email', 'photo']
 
 let seq = 0
-const newMember = () => ({ id: ++seq, name: '', university: '', whatsapp: '', email: '', photo: null, photoType: '' })
+// uniChoice = what the drop-down shows (a listed name, OTHER_UNIVERSITY or ''); uniOther = the typed name for "Other".
+const newMember = () => ({ id: ++seq, name: '', uniChoice: '', uniOther: '', whatsapp: '', email: '', photo: null, photoType: '' })
 
 // True once the browser clock passes the deadline. The server is the real check; this only hides the form.
 function useClosedClock() {
@@ -92,7 +94,7 @@ export default function PitchPerfectForm() {
       proposal: proposal ? { name: proposal.file.name, size: proposal.file.size } : null,
       members: members.map((m) => ({
         name: m.name,
-        university: m.university,
+        university: m.uniChoice === OTHER_UNIVERSITY ? m.uniOther : m.uniChoice,
         whatsapp: m.whatsapp,
         email: m.email,
         photo: m.photo ? { type: m.photoType, size: m.photo.size } : null,
@@ -105,7 +107,14 @@ export default function PitchPerfectForm() {
     () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'proposal', 'consent'],
     [members],
   )
-  const problem = (key) => (key === 'proposal' && proposal && !proposal.ok ? t.proposal.bad : rule[key] || '')
+  const problem = (key) => {
+    if (key === 'proposal' && proposal && !proposal.ok) return t.proposal.bad
+    const um = key.match(/^members\.(\d+)\.university$/)
+    const um2 = um && members[Number(um[1])]
+    if (um2 && !um2.uniChoice) return ut.chooseError
+    if (um2 && um2.uniChoice === OTHER_UNIVERSITY && !um2.uniOther.trim()) return ut.otherError
+    return rule[key] || ''
+  }
   const errFor = (key) => ((submitted || touched[key]) && problem(key)) || serverErrors[key] || ''
   const touch = (key) => setTouched((o) => (o[key] ? o : { ...o, [key]: true }))
   const clearServer = (key) =>
@@ -389,7 +398,42 @@ export default function PitchPerfectForm() {
               <legend className="px-2 font-body text-sm font-medium uppercase tracking-[0.14em] text-gold">{t.memberTitle(i + 1)}</legend>
               <div className="grid gap-5 md:grid-cols-2">
                 {field(k('name'), t.name.label, text(k('name'), m.name, (v) => setMember(m.id, { name: v }), { maxLength: 100, autoComplete: i === 0 ? 'name' : 'off' }))}
-                {field(k('university'), t.university.label, text(k('university'), m.university, (v) => setMember(m.id, { university: v }), { maxLength: 100, autoComplete: 'off' }))}
+                <Field id={fieldId(k('university'))} label={t.university.label} error={m.uniChoice === '' ? errFor(k('university')) : ''}>
+                  <select
+                    id={fieldId(k('university'))}
+                    name={k('university')}
+                    value={m.uniChoice}
+                    onChange={(e) => {
+                      setMember(m.id, { uniChoice: e.target.value }, k('university'))
+                      touch(k('university'))
+                    }}
+                    onBlur={() => touch(k('university'))}
+                    aria-required="true"
+                    aria-invalid={m.uniChoice === '' && errFor(k('university')) ? 'true' : undefined}
+                    aria-describedby={m.uniChoice === '' && errFor(k('university')) ? `${fieldId(k('university'))}-err` : undefined}
+                    className={`${inputCls} ${m.uniChoice === '' && errFor(k('university')) ? 'border-[#ff9b9b]/70' : 'border-violet/25'} ${m.uniChoice === '' ? 'text-body/60' : ''}`}
+                  >
+                    <option value="">{ut.placeholder}</option>
+                    {universities.map((u) => <option key={u} value={u}>{u}</option>)}
+                    <option value={OTHER_UNIVERSITY}>{ut.other}</option>
+                  </select>
+                </Field>
+                {m.uniChoice === OTHER_UNIVERSITY && (
+                  <Field id={fieldId(`${k('university')}-other`)} label={ut.otherLabel} error={errFor(k('university'))}>
+                    <TextInput
+                      id={fieldId(`${k('university')}-other`)}
+                      name={`${k('university')}-other`}
+                      value={m.uniOther}
+                      error={errFor(k('university'))}
+                      onChange={(e) => setMember(m.id, { uniOther: e.target.value }, k('university'))}
+                      onBlur={() => touch(k('university'))}
+                      aria-required="true"
+                      maxLength={100}
+                      autoComplete="off"
+                      placeholder={ut.otherPlaceholder}
+                    />
+                  </Field>
+                )}
                 {field(k('whatsapp'), t.whatsapp.label, text(k('whatsapp'), m.whatsapp, (v) => setMember(m.id, { whatsapp: v }), { type: 'tel', inputMode: 'tel', maxLength: 20, placeholder: t.whatsapp.placeholder, autoComplete: i === 0 ? 'tel' : 'off' }))}
                 {field(k('email'), t.email.label, text(k('email'), m.email, (v) => setMember(m.id, { email: v }), { type: 'email', inputMode: 'email', maxLength: 254, autoComplete: i === 0 ? 'email' : 'off', autoCapitalize: 'none', spellCheck: false }), i === 0 ? t.email.leaderHint : undefined)}
               </div>
