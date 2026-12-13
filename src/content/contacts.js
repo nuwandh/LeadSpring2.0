@@ -13,7 +13,7 @@ export const contact = {
 export const contacts = [
   { role: 'Chair', name: 'Nadun Bopitiya', phone: '+94 71 850 8025', tel: '+94718508025', image: '/images/team/chairperson.webp' },
   { role: 'Vice Chair', name: 'Achin Chandrasiri', phone: '+94 71 402 0860', tel: '+94714020860', image: '/images/team/co-chairperson.webp' },
-  { role: 'Program Co-Lead 01', name: 'Risadi Weerasinghe', phone: '+94 72 725 0101', tel: '+94727250101' },
+  { role: 'Program Co-Lead 01', name: 'Risadi Weerasinghe', phone: '+94 72 725 0101', tel: '+94727250101', image: '/images/team/program-co-lead-01.webp' },
   { role: 'Program Co-Lead 02', name: 'Siluni Geevindi', phone: '+94 77 393 5677', tel: '+94773935677' },
   { role: 'Secretary Lead', name: 'Yasitha Buddhima', phone: '+94 76 126 2740', tel: '+94761262740' },
 ]

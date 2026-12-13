@@ -22,7 +22,7 @@ export default function WebinarAction({ webinar }) {
       rel="noopener noreferrer"
       className={`${pill} bg-cta text-page font-semibold hover:scale-105 hover:bg-[#ffaa3b] shadow-[0_0_24px_rgba(245,154,31,0.3)] px-6 py-3 transition-all duration-200 active:scale-[0.98]`}
     >
-      Register<span className="sr-only"> for webinar {webinar.n} (opens in a new tab)</span>
+      Register for Webinar {webinar.n}<span className="sr-only"> (opens in a new tab)</span>
     </a>
   )
 }

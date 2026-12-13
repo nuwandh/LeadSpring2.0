@@ -1,19 +1,42 @@
 {
   "functions": {
-    "api/pp/start.js": { "maxDuration": 30 },
-    "api/pp/complete.js": { "maxDuration": 30 }
+    "api/pp/start.js": {
+      "maxDuration": 30
+    },
+    "api/pp/complete.js": {
+      "maxDuration": 30
+    }
   },
   "rewrites": [
-    { "source": "/pitch-perfect/:path*", "destination": "/index.html" }
+    {
+      "source": "/webinars/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pitch-perfect/:path*",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'" },
-        { "key": "X-Frame-Options", "value": "DENY" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
       ]
     }
   ]

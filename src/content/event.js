@@ -13,12 +13,20 @@ export const event = {
   sponsorEmail: '', // set to show the "Become a sponsor" button
 }
 
+// Main navigation (shared header). `href` starting with "/#" jumps to a section of the home page, from any page.
 export const nav = [
-  { label: 'About', href: '#about' },
-  { label: 'Speakers', href: '#speakers' },
-  { label: 'Schedule', href: '#schedule' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'About', href: '/#about' },
+  {
+    label: 'Events',
+    children: [
+      { label: 'Webinar Series', href: '/webinars' },
+      { label: 'Pitch Perfect', href: '/pitch-perfect' },
+    ],
+  },
+  { label: 'FAQ', href: '/#faq' },
+  { label: 'Contact', href: '/#contact' },
 ]
+export const navCta = { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' }
 
 export const hero = {
   badge: 'LEAD SPRING 2.0',
@@ -26,8 +34,8 @@ export const hero = {
   titleGold: 'Next',
   titleAfter: 'Wave',
   subtext: 'A premier leadership summit empowering undergraduates from any campus to make their defining move.',
-  primaryCta: { label: 'Make your move', href: '#pitch-perfect' },
-  secondaryCta: { label: 'View schedule', href: '#schedule' },
+  primaryCta: { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' },
+  secondaryCta: { label: 'View webinars', href: '/webinars' },
   imageAlt: 'Black chess knight piece with gold accents',
 }
 
@@ -59,9 +67,41 @@ export const footer = {
   org: 'Organised by IEEE student chapters at SLIIT.',
   copy: '© 2026 Lead Spring 2.0 · Organised by IEEE student chapters at SLIIT',
   links: [
-    { label: 'About', href: '#about' },
-    { label: 'Schedule', href: '#schedule' },
-    { label: 'Pitch Perfect', href: '#pitch-perfect' },
-    { label: 'Contact', href: '#contact' },
+    { label: 'About', href: '/#about' },
+    { label: 'Webinar Series', href: '/webinars' },
+    { label: 'Pitch Perfect', href: '/pitch-perfect' },
+    { label: 'Register', href: '/pitch-perfect/register' },
+    { label: 'FAQ', href: '/#faq' },
+    { label: 'Contact', href: '/#contact' },
   ],
+}
+
+// Home page: the two cards that lead to the detail pages. Keep them short; the details live on those pages.
+export const homeCards = {
+  tag: 'EVENTS',
+  before: 'Two ways to',
+  gold: 'take part',
+  after: '',
+  items: [
+    {
+      title: 'Webinar Series',
+      text: 'Three webinars on leadership, turning ideas into enterprise, and growing a business.',
+      cta: { label: 'View webinars', href: '/webinars' },
+    },
+    {
+      title: 'Pitch Perfect',
+      text: 'From Ideas to Investment: a team competition for undergraduates.',
+      cta: { label: 'View Pitch Perfect', href: '/pitch-perfect' },
+    },
+  ],
+}
+
+// /webinars page header
+export const webinarsPage = {
+  docTitle: 'Webinar Series | Lead Spring 2.0',
+  badge: 'LEAD SPRING 2.0',
+  before: 'Webinar',
+  gold: 'Series',
+  after: '',
+  intro: 'Three webinars for undergraduates from any campus. Registration for each one opens on its own link.',
 }

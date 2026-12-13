@@ -451,6 +451,20 @@ export default function PitchPerfectForm() {
           />
           <span className="font-body text-[15px] leading-[1.6] text-heading">{t.consent}</span>
         </label>
+        <p className="font-body text-sm text-body/80 pl-8">
+          {t.rulesNote}{' '}
+          <a href={ppPage.register.rulesLink.href} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4">
+            {t.rulesPage}<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          {ppPage.booklet.show && (
+            <>
+              {' · '}
+              <a href={ppPage.booklet.href} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4">
+                Booklet (PDF)<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </>
+          )}
+        </p>
         {errFor('consent') && <p id={`${fieldId('consent')}-err`} className="font-body text-sm text-[#ff9b9b]">{errFor('consent')}</p>}
       </div>
 

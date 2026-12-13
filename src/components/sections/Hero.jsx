@@ -5,7 +5,7 @@ const words = event.tagline.split(' ')
 
 export default function Hero() {
   return (
-    <section id="top" className="relative w-full lg:min-h-[92vh] pt-10 pb-16 lg:py-[150px] bg-page/60 flex items-center overflow-hidden">
+    <section id="top" className="relative w-full lg:min-h-[92vh] pt-24 pb-16 lg:py-[150px] bg-page/60 flex items-center overflow-hidden">
       <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-[10%] left-[20%] w-[580px] h-[580px] rounded-full bg-[radial-gradient(circle,rgba(123,92,250,0.18)_0%,transparent_70%)] blur-3xl" />
         <div className="absolute right-[8%] top-1/2 -translate-y-1/2 w-[720px] h-[720px] rounded-full bg-[radial-gradient(circle,rgba(99,68,245,0.22)_0%,rgba(201,165,92,0.08)_50%,transparent_70%)] blur-2xl" />

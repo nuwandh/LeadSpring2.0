@@ -1,33 +1,17 @@
-// Pitch Perfect: landing-page teaser and the /pitch-perfect info page.
+// Pitch Perfect: the /pitch-perfect info page, the /pitch-perfect/register page and the registration form text.
 // All text here. Only facts from the Round 01 booklet / owner. Unknown = "To be announced".
-
-// ---- Teaser section on the landing page ----
-export const pitchPerfect = {
-  tag: 'PITCH PERFECT',
-  before: 'Pitch',
-  gold: 'Perfect',
-  after: '',
-  facts: [
-    { label: 'Finale', value: '23 Jan 2027', note: 'SLIIT Malabe' },
-    { label: 'Team size', value: '1 to 5', note: 'members per team' },
-    { label: 'Submissions close', value: '27 Dec 2026', note: '' },
-  ],
-  cta: { label: 'View and register', href: '/pitch-perfect' },
-}
 
 // ---- /pitch-perfect page ----
 export const ppPage = {
   docTitle: 'Pitch Perfect: From Ideas to Investment | Lead Spring 2.0',
-  home: { label: 'Back to Lead Spring 2.0', href: '/' },
-
-  footerLinks: [
-    { label: 'Lead Spring 2.0', href: '/' },
-    { label: 'Webinars', href: '/#schedule' },
-    { label: 'Help', href: '#help' },
-  ],
-
-  // Set show to true after adding public/PitchPerfect_Round01_Booklet.pdf
-  booklet: { show: false, label: 'Download booklet (PDF)', href: '/PitchPerfect_Round01_Booklet.pdf' },
+  // Both buttons sit at the top of /pitch-perfect. The booklet button appears only if the file exists in public/
+  // (checked by vite.config.js when the site is built).
+  registerCta: { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' },
+  booklet: {
+    show: typeof __BOOKLET_EXISTS__ !== 'undefined' && __BOOKLET_EXISTS__ === true,
+    label: 'Download booklet (PDF)',
+    href: '/PitchPerfect_Round01_Booklet.pdf',
+  },
 
   hero: {
     badge: 'ROUND 01',
@@ -143,11 +127,32 @@ export const ppPage = {
     ],
   },
 
-  register: {
-    tag: 'REGISTRATION',
+  // Closing banner at the bottom of /pitch-perfect (the form itself is on /pitch-perfect/register)
+  cta: {
+    tag: 'READY?',
     before: 'Register Your',
     gold: 'Team',
     after: '',
+    note: 'Registration takes a few minutes. You will need your team details, a photo of each member and one ZIP file.',
+  },
+
+  // /pitch-perfect/register
+  register: {
+    docTitle: 'Register for Pitch Perfect | Lead Spring 2.0',
+    badge: 'ROUND 01',
+    before: 'Register for',
+    gold: 'Pitch Perfect',
+    after: '',
+    closes: 'Submissions close 27 December 2026, 11:59 PM',
+    bookletLink: 'Read the booklet (PDF)',
+    rulesLink: { label: 'Read the competition rules', href: '/pitch-perfect' },
+    beforeTitle: 'Before you start',
+    before_items: [
+      'Teams have 1 to 5 members. Member 1 is the team leader.',
+      'Each member needs a professional photo (JPG or PNG, up to 5 MB).',
+      'One ZIP file, up to 100 MB, with your video and your PDF proposal.',
+      'Keep this page open until you see your team ID, then take a screenshot of it.',
+    ],
     status: 'Registration opens soon',
     note: 'The registration form will appear here when it opens.',
     // Shown by the form after the deadline. The server decides for real (PP_DEADLINE); this only hides the form.
@@ -194,7 +199,9 @@ export const ppForm = {
   zip: { label: 'Submission ZIP', hint: 'One .zip with your proposal PDF and your video, up to 100 MB.', bad: 'This does not look like a ZIP file. Please create the ZIP again and choose it.' },
   choose: 'Choose file',
   change: 'Change file',
-  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the competition rules on this page.',
+  rulesNote: 'Read the competition rules:',
+  rulesPage: 'Pitch Perfect page',
+  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the competition rules.',
   security: { label: 'Security check', needed: 'Please complete the security check above.', failed: 'The security check could not load. Check your connection, turn off any content blocker, then reload this page.', unavailable: 'Registration is not available right now. Please try again later.' },
   submit: 'Register',
   fixErrors: 'Please fix the highlighted fields.',

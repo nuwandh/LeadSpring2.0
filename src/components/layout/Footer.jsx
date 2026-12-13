@@ -1,6 +1,8 @@
 import { event, footer } from '../../content/event.js'
 
-export default function Footer({ links = footer.links }) {
+// One footer for every page.
+export default function Footer() {
+  const links = footer.links
   return (
     <footer className="w-full bg-page text-heading border-t border-gold/20">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">

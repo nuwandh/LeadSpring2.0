@@ -19,12 +19,26 @@ export function scrollToId(id, { smooth = true } = {}) {
   return true
 }
 
+// The #id a link points to ON THE CURRENT PAGE, or ''. Handles "#about" and "/#about" (when already on "/").
+function sameTabTarget(a) {
+  const raw = a.getAttribute('href') || ''
+  if (raw.startsWith('#')) return decodeURIComponent(raw.slice(1))
+  try {
+    const u = new URL(a.href, window.location.href)
+    const norm = (p) => p.replace(/\/+$/, '') || '/'
+    if (u.origin === window.location.origin && norm(u.pathname) === norm(window.location.pathname) && u.hash.length > 1) {
+      return decodeURIComponent(u.hash.slice(1))
+    }
+  } catch { /* not a URL */ }
+  return ''
+}
+
 export function initCleanAnchors() {
   function onClick(e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-    const a = e.target.closest && e.target.closest('a[href^="#"]')
-    if (!a) return
-    const id = decodeURIComponent(a.getAttribute('href').slice(1))
+    const a = e.target.closest && e.target.closest('a[href]')
+    if (!a || (a.target && a.target !== '_self')) return
+    const id = sameTabTarget(a)
     if (!id) return
     if (scrollToId(id)) e.preventDefault()
   }

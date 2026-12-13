@@ -1,5 +1,4 @@
-import { ppPage as c, registrationOpen } from '../../content/pitchperfect.js'
-import PitchPerfectForm from '../registration/PitchPerfectForm.jsx'
+import { ppPage as c } from '../../content/pitchperfect.js'
 import { contacts } from '../../content/contacts.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
@@ -43,10 +42,10 @@ export function PpHero() {
           {h.finale}
         </p>
         <div style={style('32px', '1s', '0.7s')} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
+          <Button href={c.registerCta.href}>{c.registerCta.label}</Button>
           {c.booklet.show && (
-            <Button href={c.booklet.href} target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
+            <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
           )}
-          <Button href={c.home.href} variant="ghost">{c.home.label}</Button>
         </div>
       </div>
     </section>
@@ -192,23 +191,20 @@ export function PpPrizes() {
   )
 }
 
-export function PpRegister() {
-  const s = c.register
+// Closing banner: the form itself lives on /pitch-perfect/register.
+export function PpCta() {
+  const s = c.cta
   return (
     <section id="register" className={`${secPad} bg-page/75`}>
       <GridBackground bottom bottomH="h-[480px]" glow />
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col items-center relative z-10">
-        <div className="mb-10 lg:mb-14"><SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} /></div>
-        {registrationOpen ? (
-          <div data-reveal="fade" className="w-full max-w-[860px] p-5 sm:p-10 rounded-3xl frosted-glass">
-            <PitchPerfectForm />
-          </div>
-        ) : (
-          <div data-reveal="fade" className="w-full max-w-[620px] p-8 sm:p-12 rounded-3xl frosted-glass text-center">
-            <p className="font-headline font-medium text-3xl sm:text-4xl text-heading">{s.status}</p>
-            <p className="font-body font-light text-base leading-[1.7] text-body mt-3">{s.note}</p>
-          </div>
-        )}
+        <div className="mb-8 lg:mb-10"><SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} sub={s.note} /></div>
+        <div data-reveal="rise" className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
+          <Button href={c.registerCta.href}>{c.registerCta.label}</Button>
+          {c.booklet.show && (
+            <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
+          )}
+        </div>
       </div>
     </section>
   )
