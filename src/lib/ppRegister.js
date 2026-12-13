@@ -41,10 +41,13 @@ export async function detectPhotoType(file) {
   return ''
 }
 
-// A ZIP starts with "PK".
-export async function looksLikeZip(file) {
-  const b = await head(file, 4)
-  return b[0] === 0x50 && b[1] === 0x4b
+// A PDF starts with "%PDF-" (readers allow a little junk before it, so look in the first 1024 bytes).
+export async function looksLikePdf(file) {
+  const b = await head(file, 1024)
+  for (let i = 0; i + 4 < b.length; i++) {
+    if (b[i] === 0x25 && b[i + 1] === 0x50 && b[i + 2] === 0x44 && b[i + 3] === 0x46 && b[i + 4] === 0x2d) return true
+  }
+  return false
 }
 
 // ---------------------------------------------------------------- upload to Google

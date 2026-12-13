@@ -1,4 +1,4 @@
-import { ppPage as c, registrationOpen } from '../../content/pitchperfect.js'
+import { ppPage as c, registrationOpen, registrationRules } from '../../content/pitchperfect.js'
 import SiteLayout from '../layout/SiteLayout.jsx'
 import PageHero from '../ui/PageHero.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
@@ -39,6 +39,15 @@ export default function RegisterPage() {
             <h2 id="before-h" className="font-headline font-medium text-2xl text-heading mb-3">{r.beforeTitle}</h2>
             <ul className="flex flex-col gap-3">
               {r.before_items.map((t) => (
+                <li key={t} className="flex items-start gap-3 font-body text-[15px] leading-[1.55] text-body">
+                  <Tick />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+            <h2 id="rules-h" className="font-headline font-medium text-2xl text-heading mt-6 mb-3">{r.rulesTitle}</h2>
+            <ul aria-labelledby="rules-h" className="flex flex-col gap-3">
+              {registrationRules.map((t) => (
                 <li key={t} className="flex items-start gap-3 font-body text-[15px] leading-[1.55] text-body">
                   <Tick />
                   <span>{t}</span>

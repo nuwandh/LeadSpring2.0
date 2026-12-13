@@ -55,7 +55,7 @@ export default async function handler(req, res) {
         origin,
         teamName: clean.teamName,
         projectTitle: clean.projectTitle,
-        zipSize: clean.zipSize,
+        proposalSize: clean.proposalSize,
         members: clean.members,
       })
     } catch {

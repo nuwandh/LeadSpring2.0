@@ -6,7 +6,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { event } from '../src/content/event.js'
 import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/event.js'
-import { ppPage, ppForm, submissionsCloseAt, registrationOpen } from '../src/content/pitchperfect.js'
+import { ppPage, ppForm, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
 import { schedule } from '../src/content/schedule.js'
 import { faq } from '../src/content/faq.js'
 import { DEFAULT_DEADLINE } from '../api/_lib/pp.js'
@@ -86,6 +86,31 @@ check('no booklet PDF in public/', !existsSync(new URL('../public/PitchPerfect_R
 check('consent no longer mentions a booklet; rules are on the Pitch Perfect page', !/booklet/i.test(ppForm.consent) && /competition rules on the Pitch Perfect page/.test(ppForm.consent))
 const bookletText = ['src/content/event.js', 'src/content/faq.js', 'src/content/schedule.js', 'src/content/contacts.js'].filter((f) => /booklet/i.test(read(f)))
 check('no other page text mentions the booklet', bookletText.length === 0, bookletText.join(','))
+
+console.log('\nProposal only, pitching competition, registration rules')
+const textFiles = [...walk('src'), ...walk('api'), ...walk('apps-script'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|gs|json)$/.test(f))
+const banned = textFiles.flatMap((f) => [...read(f).matchAll(/\b(videos?|zip|zipped|presenters?|youtube|shark\s*tank)\b/gi)].map((m) => `${f}: ${m[0]}`))
+// Apps Script may mention the old header "ZIP File ID" once, for the one-time rename (see OLD_PROPOSAL_HEADER).
+const bannedReal = banned.filter((b) => !/Code\.gs: ZIP$/.test(b))
+check('no mention of video, ZIP, presenters, YouTube or Shark Tank in site, API or content', bannedReal.length === 0, bannedReal.slice(0, 5).join(' | '))
+check('Apps Script mentions ZIP only for renaming the old header', banned.filter((b) => /Code\.gs/.test(b)).length <= 3 && read('apps-script/Code.gs').split('\n').filter((l) => /zip/i.test(l)).every((l) => /OLD_PROPOSAL_HEADER|ZIP File ID/.test(l)))
+check('proposal limit is 20 MB, PDF, in browser and server code', /proposalBytes: 20 \* 1024 \* 1024/.test(read('src/lib/validation.js')) && /PROPOSAL_MAX = 20971520/.test(read('apps-script/Code.gs')) && /\.pdf\$\/i/.test(read('src/lib/validation.js')))
+check('submission section asks for one PDF proposal only', ppPage.submit.items.length === 1 && ppPage.submit.items[0].title === 'Proposal' && /20 MB/.test(ppPage.submit.intro))
+const allRules = [
+  /can register only once/i,
+  /details cannot be changed after you submit/i,
+  /replace your proposal until the deadline by sending the new PDF to the Program Co-Leads/i,
+  /cannot attend for a valid reason, such as illness, contact the Program Co-Leads/i,
+]
+const rulesList = registrationRules.join(' | ')
+check('the 4 registration rules are written once, exactly as agreed', registrationRules.length === 4 && allRules.every((re, i) => re.test(registrationRules[i])), rulesList)
+const usesRules = (f) => /registrationRules/.test(read(f))
+check('rules shown on the register page', usesRules('src/components/pages/RegisterPage.jsx'))
+check('rules shown beside the consent checkbox', usesRules('src/components/registration/PitchPerfectForm.jsx') && /registration rules/i.test(ppForm.consent))
+check('rules shown on the success screen', usesRules('src/components/registration/Panels.jsx'))
+const faqText = JSON.stringify(ppPage.faq.items)
+check('FAQ answers the 4 rules', allRules.every((re) => re.test(faqText)) || (/register only once/i.test(faqText) && /cannot be changed after you submit/i.test(faqText) && /Send the new PDF to the Program Co-Leads/i.test(faqText) && /cannot attend for a valid reason, such as illness, contact the Program Co-Leads/i.test(faqText)))
+check('no text still says a submission or details can be changed by the team', !/change (my|your|our) (submission|details)|edit your submission|Change my details/i.test(JSON.stringify({ ppPage, ppForm }) + read('src/components/registration/PitchPerfectForm.jsx')))
 
 console.log('\nContent rules')
 check('Webinar 03 date is "To be announced"', schedule.find((w) => w.n === '03').date === 'To be announced')

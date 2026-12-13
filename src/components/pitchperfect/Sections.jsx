@@ -219,7 +219,7 @@ export function PpCta() {
 
 export function PpHelp() {
   const s = c.help
-  const people = s.roles.map((r) => contacts.find((p) => p.role === r)).filter(Boolean)
+  const people = contacts.filter((p) => s.roles.includes(p.role))
   return (
     <section id="help" className="w-full py-16 lg:py-[120px] bg-violet-band text-heading relative overflow-hidden">
       <GridBackground top />

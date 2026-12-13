@@ -11,6 +11,7 @@
 import http from 'node:http'
 import { existsSync } from 'node:fs'
 import { signToken } from '../api/_lib/pp.js'
+import { validateStart, LIMITS } from '../src/lib/validation.js'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -91,7 +92,7 @@ const valid = (over = {}) => ({
   teamName: `Test Team ${stamp}`,
   projectTitle: 'Test Project',
   consent: true,
-  zip: { name: 'submission.zip', size: 20000 },
+  proposal: { name: 'proposal.pdf', size: 20000 },
   members: [member(0)],
   turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
   website: '',
@@ -107,6 +108,16 @@ function check(name, cond, detail = '') {
 }
 const is = (r, status, code) => r.status === status && (code === undefined || (r.json && r.json.code === code))
 const show = (r) => `(got ${r.status} ${JSON.stringify(r.json)})`
+
+console.log('\nProposal rules (validation only, nothing is sent anywhere)')
+const vp = (proposal) => validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, proposal, members: [{ name: 'Test One', university: 'Uni', whatsapp: '0712345678', email: 'a@b.lk', photo: { type: 'image/png', size: 100 } }] })
+check('limit is 20 MB', LIMITS.proposalBytes === 20 * 1024 * 1024)
+check('a PDF of exactly 20 MB is accepted', !vp({ name: 'p.pdf', size: 20 * 1024 * 1024 }).errors.proposal)
+check('an upper-case .PDF name is accepted', !vp({ name: 'P.PDF', size: 1000 }).errors.proposal)
+check('a PDF of 20 MB + 1 byte is refused', !!vp({ name: 'p.pdf', size: 20 * 1024 * 1024 + 1 }).errors.proposal)
+check('an empty PDF (0 bytes) is refused', !!vp({ name: 'p.pdf', size: 0 }).errors.proposal)
+check('.zip, .docx, .mp4, no extension, .pdf.exe, no file are refused', ['p.zip', 'p.docx', 'p.mp4', 'p', 'p.pdf.exe'].every((n) => !!vp({ name: n, size: 1000 }).errors.proposal) && !!vp(undefined).errors.proposal && !!vp(null).errors.proposal)
+check('a request that still sends the old "zip" field is refused', !!validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, zip: { name: 'a.zip', size: 10 }, members: [] }).errors.proposal)
 
 console.log('\nRefusals (nothing may reach Apps Script)')
 setEnv()
@@ -124,12 +135,16 @@ setEnv({ TURNSTILE_SECRET_KEY: TS_FAIL })
 r = await post('/api/pp/start', valid())
 check('bad Turnstile (always-fail key) is refused', is(r, 403, 'bot'), show(r))
 setEnv()
-r = await post('/api/pp/start', valid({ zip: { name: 'submission.rar', size: 20000 } }))
-check('wrong ZIP type is refused', is(r, 400, 'invalid') && r.json.fields.zip, show(r))
+r = await post('/api/pp/start', valid({ proposal: { name: 'proposal.zip', size: 20000 } }))
+check('a ZIP instead of a PDF is refused', is(r, 400, 'invalid') && r.json.fields.proposal, show(r))
+r = await post('/api/pp/start', valid({ proposal: { name: 'clip.mp4', size: 20000 } }))
+check('a video file is refused', is(r, 400, 'invalid') && r.json.fields.proposal, show(r))
+r = await post('/api/pp/start', valid({ proposal: undefined }))
+check('missing proposal is refused', is(r, 400, 'invalid') && r.json.fields.proposal, show(r))
 r = await post('/api/pp/start', valid({ members: [member(0, { photo: { type: 'image/gif', size: 3000 } })] }))
 check('wrong photo type is refused', is(r, 400, 'invalid') && r.json.fields['members.0.photo'], show(r))
-r = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: 100 * 1024 * 1024 + 1 } }))
-check('oversize ZIP (100 MB + 1 byte) is refused', is(r, 400, 'invalid') && r.json.fields.zip, show(r))
+r = await post('/api/pp/start', valid({ proposal: { name: 'a.pdf', size: 20 * 1024 * 1024 + 1 } }))
+check('oversize PDF (20 MB + 1 byte) is refused', is(r, 400, 'invalid') && r.json.fields.proposal, show(r))
 r = await post('/api/pp/start', valid({ members: [member(0, { photo: { type: 'image/png', size: 5 * 1024 * 1024 + 1 } })] }))
 check('oversize photo (5 MB + 1 byte) is refused', is(r, 400, 'invalid') && r.json.fields['members.0.photo'], show(r))
 r = await post('/api/pp/start', valid({ members: [] }))
@@ -146,7 +161,7 @@ const big = await fetch(BASE + '/api/pp/start', { method: 'POST', headers: { 'Co
 check('oversize request body is refused', big.status === 400, `(got ${big.status})`)
 // A signed token as /api/pp/start would issue it (fake team 9999: never a real one).
 const mkToken = (iatMs, expMs = Date.now() + 3600000, extra = {}) =>
-  signToken({ v: 1, tid: 'PP26-9999', iat: iatMs, exp: expMs, files: [{ r: 'zip', n: 'PP26-9999_submission.zip', s: 1 }, { r: 'photo1', n: 'PP26-9999_M1_photo.jpg', s: 1 }], ...extra })
+  signToken({ v: 1, tid: 'PP26-9999', iat: iatMs, exp: expMs, files: [{ r: 'proposal', n: 'PP26-9999_proposal.pdf', s: 1 }, { r: 'photo1', n: 'PP26-9999_M1_photo.jpg', s: 1 }], ...extra })
 const token = mkToken(Date.now())
 setEnv({ PP_DEADLINE: '2020-01-01T00:00:00+05:30' })
 r = await post('/api/pp/start', valid())
@@ -200,28 +215,28 @@ async function put(url, bytes, type) {
 if (LIVE) {
   console.log(`\nLive flow (REAL Apps Script and Drive; the confirmation email is OFF; leader email ${emailArg ? 'given' : 'is a throwaway @example.com address'})`)
   setEnv()
-  const zipBytes = 20000
+  const proposalBytes = 20000
   const photoBytes = 3000
-  let s = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: zipBytes }, members: [member(0, { photo: { type: 'image/jpeg', size: photoBytes } })] }))
+  let s = await post('/api/pp/start', valid({ proposal: { name: 'a.pdf', size: proposalBytes }, members: [member(0, { photo: { type: 'image/jpeg', size: photoBytes } })] }))
   check('start returns a token and 2 upload links', is(s, 200) && s.json.ok && s.json.token && s.json.uploads.length === 2, show(s))
   if (s.json && s.json.token) {
     check('no personal data or team ID in the response', !JSON.stringify(s.json).includes(leaderEmail) && !/PP26-/.test(JSON.stringify(s.json.uploads)), '')
     r = await post('/api/pp/complete', { token: s.json.token })
-    check('complete BEFORE uploading says incomplete (zip + photo1 missing)', is(r, 409, 'incomplete') && r.json.missing.includes('zip') && r.json.missing.includes('photo1'), show(r))
-    const [zipUp, photoUp] = s.json.uploads
+    check('complete BEFORE uploading says incomplete (proposal + photo1 missing)', is(r, 409, 'incomplete') && r.json.missing.includes('proposal') && r.json.missing.includes('photo1'), show(r))
+    const [proposalUp, photoUp] = s.json.uploads
     // Deliberately 1 byte short of the size declared at start. Google refuses it (HTTP 400 for a short final chunk,
-    // or 308 "resume incomplete"); either way no file is created. 200/201 here would mean a wrong-sized ZIP got in.
-    const shortStatus = await put(zipUp.url, zipBytes - 1, 'application/zip')
-    check('a ZIP 1 byte shorter than declared is NOT accepted by Drive (400/308)', [400, 308].includes(shortStatus), `(got ${shortStatus})`)
+    // or 308 "resume incomplete"); either way no file is created. 200/201 here would mean a wrong-sized PDF got in.
+    const shortStatus = await put(proposalUp.url, proposalBytes - 1, 'application/pdf')
+    check('a PDF 1 byte shorter than declared is NOT accepted by Drive (400/308)', [400, 308].includes(shortStatus), `(got ${shortStatus})`)
     check('photo upload accepted', [200, 201].includes(await put(photoUp.url, photoBytes, 'image/jpeg')))
     r = await post('/api/pp/complete', { token: s.json.token })
-    check('complete with a ZIP that is 1 byte too small says incomplete (zip)', is(r, 409, 'incomplete') && r.json.missing.length === 1 && r.json.missing[0] === 'zip', show(r))
+    check('complete with a PDF that is 1 byte too small says incomplete (proposal)', is(r, 409, 'incomplete') && r.json.missing.length === 1 && r.json.missing[0] === 'proposal', show(r))
 
     // The team is still Incomplete: starting again with the same leader email reuses it (old files are trashed).
-    s = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: zipBytes }, members: [member(0, { photo: { type: 'image/jpeg', size: photoBytes } })] }))
+    s = await post('/api/pp/start', valid({ proposal: { name: 'a.pdf', size: proposalBytes }, members: [member(0, { photo: { type: 'image/jpeg', size: photoBytes } })] }))
     check('start again for an Incomplete team works', is(s, 200) && s.json.ok, show(s))
-    const [zip2, photo2] = s.json.uploads
-    await put(zip2.url, zipBytes, 'application/zip')
+    const [proposal2, photo2] = s.json.uploads
+    await put(proposal2.url, proposalBytes, 'application/pdf')
     await put(photo2.url, photoBytes, 'image/jpeg')
     r = await post('/api/pp/complete', { token: s.json.token })
     check('complete after correct uploads returns the team ID', is(r, 200) && r.json.ok && /^PP26-[0-9]{3,}$/.test(r.json.id), show(r))
@@ -229,7 +244,7 @@ if (LIVE) {
     if (teamId) console.log(`        team ID: ${teamId}`)
     r = await post('/api/pp/complete', { token: s.json.token })
     check('complete twice returns the same ID (no second email)', is(r, 200) && r.json.id === teamId, show(r))
-    r = await post('/api/pp/start', valid({ zip: { name: 'a.zip', size: zipBytes }, members: [member(0)] }))
+    r = await post('/api/pp/start', valid({ proposal: { name: 'a.pdf', size: proposalBytes }, members: [member(0)] }))
     check('same leader email after Complete is refused (duplicate)', is(r, 409, 'duplicate') && !JSON.stringify(r.json).includes('PP26-'), show(r))
   }
 
@@ -237,13 +252,13 @@ if (LIVE) {
   const email2 = `pp-test-${stamp}-b@example.com`
   s = await post('/api/pp/start', valid({
     teamName: '=HYPERLINK("http://x","click")',
-    zip: { name: 'a.zip', size: 1000 },
+    proposal: { name: 'a.pdf', size: 1000 },
     members: [member(0, { email: email2, name: '+Formula Name', photo: { type: 'image/png', size: 500 } }), member(1, { photo: { type: 'image/jpeg', size: 600 } })],
   }))
   check('start for a 2-member team returns 3 upload links', is(s, 200) && s.json.uploads && s.json.uploads.length === 3, show(s))
   if (s.json && s.json.uploads) {
     const u = s.json.uploads
-    await put(u[0].url, 1000, 'application/zip')
+    await put(u[0].url, 1000, 'application/pdf')
     await put(u[1].url, 500, 'image/png')
     r = await post('/api/pp/complete', { token: s.json.token })
     check('complete with member 2 photo missing says incomplete (photo2)', is(r, 409, 'incomplete') && r.json.missing.length === 1 && r.json.missing[0] === 'photo2', show(r))

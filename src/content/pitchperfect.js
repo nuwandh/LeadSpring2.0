@@ -4,6 +4,14 @@
 // ---- /pitch-perfect page ----
 const BOOKLET_ON = false
 
+// The four registration rules. One list, shown on the register page, in the consent box and on the success screen.
+export const registrationRules = [
+  'A team can register only once.',
+  'Team and member details cannot be changed after you submit.',
+  'You can replace your proposal until the deadline by sending the new PDF to the Program Co-Leads.',
+  'If a member cannot attend for a valid reason, such as illness, contact the Program Co-Leads.',
+]
+
 export const ppPage = {
   docTitle: 'Pitch Perfect: From Ideas to Investment | Lead Spring 2.0',
   // The booklet is HIDDEN for now (BOOKLET_ON = false): no button or link on any page.
@@ -57,9 +65,8 @@ export const ppPage = {
     before: 'What to',
     gold: 'Submit',
     after: '',
-    intro: 'Submit one ZIP file, maximum 100 MB, containing:',
+    intro: 'Submit one PDF proposal, maximum 20 MB.',
     items: [
-      { title: 'Video', text: '4 to 5 minutes, with 1 to 2 presenters.' },
       { title: 'Proposal', text: 'A PDF of 6 to 9 pages, A4 size.' },
     ],
     rules: ['English only.', 'No external links.'],
@@ -115,16 +122,18 @@ export const ppPage = {
     items: [
       { q: 'Can I join alone?', a: 'Yes. Teams have 1 to 5 members.' },
       { q: 'Do we need a prototype?', a: 'No. Strong, feasible ideas without a prototype are equally eligible.' },
-      { q: 'Can I submit a Drive or YouTube link?', a: 'No. Submit only one ZIP file, uploaded through the registration form.' },
-      { q: 'My ZIP is over 100 MB. What should I do?', a: 'Re-encode the video at a smaller size, keeping it clear.' },
+      { q: 'Can I submit a link to my proposal?', a: 'No. Submit only your PDF proposal, uploaded through the registration form. No external links.' },
+      { q: 'My PDF is over 20 MB. What should I do?', a: 'Compress the PDF or reduce the size of the images in it, keeping the text clear.' },
       { q: 'When should we upload?', a: 'Upload early, at least 12 to 24 hours before closing.' },
-      { q: 'Can I change my submission?', a: 'Yes, until 27 December. Contact the Program Co-Leads.' },
-      { q: 'Can we replace a team member?', a: 'Only for documented emergencies, by written request by 25 December.' },
+      { q: 'Can we register more than once?', a: 'No. A team can register only once.' },
+      { q: 'Can we change our team or member details after registering?', a: 'No. Team and member details cannot be changed after you submit, so please check them before you press Register.' },
+      { q: 'Can I replace my proposal?', a: 'Yes, until the deadline. Send the new PDF to the Program Co-Leads.' },
+      { q: 'What if a member cannot attend?', a: 'If a member cannot attend for a valid reason, such as illness, contact the Program Co-Leads.' },
       { q: 'Can we reuse an earlier idea?', a: 'Yes, if your team fully owns it and it is not an operating business.' },
       { q: 'Who owns the idea?', a: 'Your team keeps 100% of it.' },
       {
         q: 'Is my submission confidential?',
-        a: 'Proposals and videos are seen only by organisers and judges. Team names, project titles and event photos may be used for promotion unless you opt out in writing.',
+        a: 'Proposals are seen only by organisers and judges. Team names, project titles and event photos may be used for promotion unless you opt out in writing.',
       },
       { q: 'Is funding guaranteed?', a: 'No. Any investment is at the investors’ discretion.' },
     ],
@@ -136,7 +145,7 @@ export const ppPage = {
     before: 'Register Your',
     gold: 'Team',
     after: '',
-    note: 'Registration takes a few minutes. You will need your team details, a photo of each member and one ZIP file.',
+    note: 'Registration takes a few minutes. You will need your team details, a photo of each member and your PDF proposal.',
   },
 
   // /pitch-perfect/register
@@ -153,9 +162,10 @@ export const ppPage = {
     before_items: [
       'Teams have 1 to 5 members. Member 1 is the team leader.',
       'Each member needs a professional photo (JPG or PNG, up to 5 MB).',
-      'One ZIP file, up to 100 MB, with your video and your PDF proposal.',
+      'One PDF proposal, up to 20 MB.',
       'Keep this page open until you see your team ID, then take a screenshot of it.',
     ],
+    rulesTitle: 'Registration rules',
     status: 'Registration opens soon',
     note: 'The registration form will appear here when it opens.',
     // Shown by the form after the deadline. The server decides for real (PP_DEADLINE); this only hides the form.
@@ -169,8 +179,8 @@ export const ppPage = {
     gold: 'Help',
     after: '',
     sub: 'Contact the Program Co-Leads.',
-    // Matched by role in contacts.js, so numbers are kept in one place.
-    roles: ['Program Co-Lead 01', 'Program Co-Lead 02'],
+    // Everyone with this role in contacts.js (both Program Co-Leads), so numbers are kept in one place.
+    roles: ['Program Co-Lead'],
   },
 }
 
@@ -199,12 +209,13 @@ export const ppForm = {
   addMember: 'Add a team member',
   removeMember: 'Remove',
   filesHeading: 'Your submission',
-  zip: { label: 'Submission ZIP', hint: 'One .zip with your proposal PDF and your video, up to 100 MB.', bad: 'This does not look like a ZIP file. Please create the ZIP again and choose it.' },
+  proposal: { label: 'Proposal (PDF)', hint: 'One PDF file, up to 20 MB.', bad: 'This does not look like a PDF file. Please save your proposal as a PDF again and choose it.' },
   choose: 'Choose file',
   change: 'Change file',
   rulesNote: 'Read the competition rules:',
   rulesPage: 'Pitch Perfect page',
-  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the competition rules on the Pitch Perfect page.',
+  consent: 'We agree that the organisers may store these details and files to run the competition, accept the competition rules on the Pitch Perfect page, and understand the registration rules below.',
+  consentRulesTitle: 'Registration rules',
   security: { label: 'Security check', needed: 'Please complete the security check above.', failed: 'The security check could not load. Check your connection, turn off any content blocker, then reload this page.', unavailable: 'Registration is not available right now. Please try again later.' },
   submit: 'Register',
   fixErrors: 'Please fix the highlighted fields.',
@@ -223,7 +234,7 @@ export const ppForm = {
     copy: 'Copy ID',
     copied: 'Copied',
     shot: 'Take a screenshot of this screen now and keep it. Quote your team ID if you contact the organisers.',
-    change: 'To change your submission, contact the Program Co-Leads.',
+    rulesTitle: 'Please remember',
   },
   help: 'Need help? Call a Program Co-Lead:',
   msg: {
@@ -234,7 +245,7 @@ export const ppForm = {
     invalid: 'Some details were not accepted. Please check the highlighted fields.',
     restart: 'The upload session could not continue (it may have expired). Your details and files are still here. Complete the security check and press Register again; the files will upload again from the start.',
     duplicateTitle: 'This team is already registered',
-    duplicate: 'A team with this leader email has already been registered. If this was you, your registration is complete and nothing more is needed. If you think this is a mistake, or you need to change your submission, please call a Program Co-Lead.',
+    duplicate: 'A team with this leader email has already been registered. If this was you, your registration is complete and nothing more is needed. If you think this is a mistake, please call a Program Co-Lead. Team and member details cannot be changed after submitting. To replace your proposal before the deadline, send the new PDF to the Program Co-Leads.',
     closedTitle: 'Submissions are closed',
     closed: 'The deadline has passed, so we cannot accept this registration. Please call a Program Co-Lead if you have a question.',
     failTitle: 'We could not finish your registration',

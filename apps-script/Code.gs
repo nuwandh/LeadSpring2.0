@@ -40,12 +40,13 @@ var TEAMS_TAB = 'PP_Teams';
 var MEMBERS_TAB = 'PP_Members';
 var TEAM_HEADERS = [
   'Team ID', 'Created', 'Updated', 'Status', 'Team Name', 'Project Title', 'Member Count', 'Leader Email',
-  'Folder Link', 'Folder ID', 'ZIP File ID', 'Confirmation Email'
+  'Folder Link', 'Folder ID', 'Proposal File ID', 'Confirmation Email'
 ];
 var MEMBER_HEADERS = ['Team ID', 'Member No', 'Name', 'University', 'WhatsApp', 'Email', 'Photo File ID'];
 
 var TZ = 'Asia/Colombo';
-var ZIP_MAX = 104857600;   // 100 MB
+var PROPOSAL_MAX = 20971520;   // 20 MB, one PDF
+var OLD_PROPOSAL_HEADER = 'ZIP File ID'; // header used before the proposal-only change; setup() renames it
 var PHOTO_MAX = 5242880;   // 5 MB
 var PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png' };
 var MAX_BODY_CHARS = 8000;
@@ -90,7 +91,15 @@ function setup() {
 
 function ensureTab_(ss, name, headers) {
   var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
-  if (sheet.getLastRow() > 0) return; // already has content: leave it alone
+  if (sheet.getLastRow() > 0) {
+    // Already has content: leave the data alone. Only the one old header "ZIP File ID" is renamed.
+    if (name === TEAMS_TAB) {
+      var head = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
+      var at = head.indexOf(OLD_PROPOSAL_HEADER);
+      if (at >= 0 && head.indexOf('Proposal File ID') === -1) sheet.getRange(1, at + 1).setValue('Proposal File ID');
+    }
+    return;
+  }
   if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
   // Plain-text format so nothing is turned into a formula, number or date.
   sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).setNumberFormat('@');
@@ -104,7 +113,7 @@ function ensureTab_(ss, name, headers) {
  */
 function selfTest() {
   var folderId = PropertiesService.getScriptProperties().getProperty('PP_ROOT_FOLDER_ID');
-  var r = createSession_(folderId, 'selftest.zip', 1000, 'application/zip', 'http://localhost:3000');
+  var r = createSession_(folderId, 'selftest.pdf', 1000, 'application/pdf', 'http://localhost:3000');
   console.log(r.ok ? 'OK: Google accepted the Origin header and returned a session URL.' : 'FAILED: ' + JSON.stringify(r));
 }
 
@@ -151,7 +160,7 @@ function start_(d) {
   if (!team.ok) return team;
 
   // Upload links are made outside the lock (they only call Drive).
-  var files = [{ role: 'zip', name: team.id + '_submission.zip', size: v.zipSize, type: 'application/zip' }];
+  var files = [{ role: 'proposal', name: team.id + '_proposal.pdf', size: v.proposalSize, type: 'application/pdf' }];
   for (var i = 0; i < v.members.length; i++) {
     var m = v.members[i];
     files.push({ role: 'photo' + (i + 1), name: team.id + '_M' + (i + 1) + '_photo.' + PHOTO_TYPES[m.photoType], size: m.photoSize, type: m.photoType });
@@ -226,7 +235,7 @@ function prepareTeam_(v) {
   row[tc['Leader Email']] = safeText_(v.members[0].email);
   row[tc['Folder Link']] = folder.getUrl();
   row[tc['Folder ID']] = folder.getId();
-  row[tc['ZIP File ID']] = '';
+  row[tc['Proposal File ID']] = '';
   row[tc['Confirmation Email']] = '';
   if (rowNumber) teams.getRange(rowNumber, 1, 1, width).setValues([row]);
   else teams.appendRow(row);
@@ -263,8 +272,8 @@ function complete_(d) {
   for (var i = 0; i < d.files.length; i++) {
     var f = d.files[i];
     if (!f || typeof f !== 'object' || typeof f.role !== 'string' || typeof f.name !== 'string' || !isFinite(f.size) || Math.floor(f.size) !== f.size || f.size < 1) return { ok: false, code: 'invalid' };
-    var okName = f.role === 'zip'
-      ? f.name === teamId + '_submission.zip'
+    var okName = f.role === 'proposal'
+      ? f.name === teamId + '_proposal.pdf'
       : /^photo[1-5]$/.test(f.role) && new RegExp('^' + teamId + '_M' + f.role.charAt(5) + '_photo\\.(jpg|png)$').test(f.name);
     if (!okName) return { ok: false, code: 'invalid' };
     want.push({ role: f.role, name: f.name, size: f.size });
@@ -300,11 +309,11 @@ function completeLocked_(teamId, want) {
   var row = rows[at];
   if (String(row[tc['Status']]) === 'Complete') return { ok: true, id: teamId }; // safe retry: no second email
 
-  // The files asked for must be exactly this team's zip + one photo per member.
+  // The files asked for must be exactly this team's proposal PDF + one photo per member.
   var count = parseInt(row[tc['Member Count']], 10);
   var roles = {};
   for (var w = 0; w < want.length; w++) roles[want[w].role] = true;
-  if (want.length !== count + 1 || !roles.zip) return { ok: false, code: 'invalid' };
+  if (want.length !== count + 1 || !roles.proposal) return { ok: false, code: 'invalid' };
   for (var p = 1; p <= count; p++) { if (!roles['photo' + p]) return { ok: false, code: 'invalid' }; }
 
   var folder;
@@ -325,7 +334,7 @@ function completeLocked_(teamId, want) {
   var now = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
   row[tc['Status']] = 'Complete';
   row[tc['Updated']] = now;
-  row[tc['ZIP File ID']] = ids.zip;
+  row[tc['Proposal File ID']] = ids.proposal;
   teams.getRange(at + 2, 1, 1, width).setValues([row]);
 
   var mLast = members.getLastRow();
@@ -356,7 +365,7 @@ function completeLocked_(teamId, want) {
           '',
           'Team ID: ' + teamId,
           '',
-          'Please keep this ID. To change your submission before 27 December 2026, contact the Program Co-Leads:',
+          'Please keep this ID. Team and member details cannot be changed after submitting. To replace your proposal before the deadline, send the new PDF to the Program Co-Leads. If a member cannot attend for a valid reason, such as illness, contact the Program Co-Leads:',
           CONTACT_LINES,
           '',
           'LeadSpring 2.0'
@@ -408,10 +417,10 @@ function validateStart_(d) {
   v.origin = str_(d.origin);
   v.teamName = str_(d.teamName);
   v.projectTitle = str_(d.projectTitle);
-  v.zipSize = Number(d.zipSize);
+  v.proposalSize = Number(d.proposalSize);
   if (!ORIGIN_RE.test(v.origin)) return { ok: false };
   if (!okText_(v.teamName, 2, 100) || !okText_(v.projectTitle, 2, 100)) return { ok: false };
-  if (!isFinite(v.zipSize) || Math.floor(v.zipSize) !== v.zipSize || v.zipSize < 1 || v.zipSize > ZIP_MAX) return { ok: false };
+  if (!isFinite(v.proposalSize) || Math.floor(v.proposalSize) !== v.proposalSize || v.proposalSize < 1 || v.proposalSize > PROPOSAL_MAX) return { ok: false };
   if (!Array.isArray(d.members) || d.members.length < 1 || d.members.length > 5) return { ok: false };
   for (var i = 0; i < d.members.length; i++) {
     var m = d.members[i];
@@ -478,6 +487,8 @@ function cols_(sheet, headers) {
   var out = {};
   for (var i = 0; i < headers.length; i++) {
     out[headers[i]] = head.indexOf(headers[i]);
+    // Safety net: until setup() has renamed the old header, "ZIP File ID" counts as "Proposal File ID".
+    if (out[headers[i]] === -1 && headers[i] === 'Proposal File ID') out[headers[i]] = head.indexOf(OLD_PROPOSAL_HEADER);
     if (out[headers[i]] === -1) return null;
   }
   return out;

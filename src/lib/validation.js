@@ -1,7 +1,7 @@
 // Pitch Perfect validation. Used by the server (api/pp/start.js) and by the form (Phase 5).
 // Keep in sync with apps-script/Code.gs, which re-checks everything.
 export const LIMITS = {
-  zipBytes: 100 * 1024 * 1024, // 100 MB
+  proposalBytes: 20 * 1024 * 1024, // 20 MB, one PDF
   photoBytes: 5 * 1024 * 1024, // 5 MB
   minMembers: 1,
   maxMembers: 5,
@@ -46,10 +46,10 @@ export function checkSize(size, max, label) {
   return ''
 }
 
-export function checkZip(zip) {
-  if (!zip || typeof zip !== 'object') return 'Please choose your ZIP file.'
-  if (typeof zip.name !== 'string' || !/\.zip$/i.test(zip.name.trim())) return 'The submission must be a .zip file.'
-  return checkSize(zip.size, LIMITS.zipBytes, 'your ZIP file')
+export function checkProposal(proposal) {
+  if (!proposal || typeof proposal !== 'object') return 'Please choose your proposal (a PDF file).'
+  if (typeof proposal.name !== 'string' || !/\.pdf$/i.test(proposal.name.trim())) return 'The proposal must be a PDF file.'
+  return checkSize(proposal.size, LIMITS.proposalBytes, 'your proposal')
 }
 
 export function checkPhoto(photo) {
@@ -62,14 +62,14 @@ const str = (x) => (typeof x === 'string' ? x.trim() : '')
 
 /**
  * Validates a registration start request.
- * Input:  { teamName, projectTitle, consent, zip:{name,size}, members:[{name,university,whatsapp,email,photo:{type,size}}] }
+ * Input:  { teamName, projectTitle, consent, proposal:{name,size}, members:[{name,university,whatsapp,email,photo:{type,size}}] }
  * Output: { errors, clean }. errors is { fieldKey: message } (keys like "members.0.email"); clean is only used when errors is empty.
- * clean:  { teamName, projectTitle, zipSize, members:[{name,university,whatsapp,email,photoType,photoSize}] }
+ * clean:  { teamName, projectTitle, proposalSize, members:[{name,university,whatsapp,email,photoType,photoSize}] }
  */
 export function validateStart(p) {
   const errors = {}
   const src = p && typeof p === 'object' ? p : {}
-  const clean = { teamName: str(src.teamName), projectTitle: str(src.projectTitle), zipSize: 0, members: [] }
+  const clean = { teamName: str(src.teamName), projectTitle: str(src.projectTitle), proposalSize: 0, members: [] }
 
   const t = lenCheck(clean.teamName, 2, 100, 'your team name')
   if (t) errors.teamName = t
@@ -77,9 +77,9 @@ export function validateStart(p) {
   if (pt) errors.projectTitle = pt
   if (src.consent !== true) errors.consent = 'Please agree to continue.'
 
-  const zipErr = checkZip(src.zip)
-  if (zipErr) errors.zip = zipErr
-  else clean.zipSize = src.zip.size
+  const proposalErr = checkProposal(src.proposal)
+  if (proposalErr) errors.proposal = proposalErr
+  else clean.proposalSize = src.proposal.size
 
   const list = Array.isArray(src.members) ? src.members : null
   if (!list || list.length < LIMITS.minMembers || list.length > LIMITS.maxMembers) {

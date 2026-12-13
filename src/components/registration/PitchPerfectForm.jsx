@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ppForm as t, ppPage, submissionsCloseAt } from '../../content/pitchperfect.js'
+import { ppForm as t, ppPage, submissionsCloseAt, registrationRules } from '../../content/pitchperfect.js'
 import { LIMITS, validateStart } from '../../lib/validation.js'
 import { turnstileSiteKey } from '../../lib/turnstile.js'
-import { startRequest, completeRequest, putFile, detectPhotoType, looksLikeZip, formatBytes, formatEta } from '../../lib/ppRegister.js'
+import { startRequest, completeRequest, putFile, detectPhotoType, looksLikePdf, formatBytes, formatEta } from '../../lib/ppRegister.js'
 import TurnstileWidget from './TurnstileWidget.jsx'
 import { Field, TextInput, FileBox, fieldId, labelCls } from './Fields.jsx'
 import { UploadPanel, SuccessPanel, FailPanel, ClosedPanel, HelpNumbers } from './Panels.jsx'
@@ -14,7 +14,7 @@ const submitCls =
 const ghostBtn =
   'inline-flex items-center justify-center rounded-full min-h-11 px-5 py-2.5 font-body text-sm tracking-[0.05em] border border-violet/40 text-heading transition-all duration-200 hover:border-gold disabled:opacity-40 disabled:hover:border-violet/40'
 const FILE_ACCEPT_PHOTO = '.jpg,.jpeg,.png,image/jpeg,image/png'
-const FILE_ACCEPT_ZIP = '.zip,application/zip,application/x-zip-compressed'
+const FILE_ACCEPT_PDF = '.pdf,application/pdf'
 const MEMBER_FIELDS = ['name', 'university', 'whatsapp', 'email', 'photo']
 
 let seq = 0
@@ -35,7 +35,7 @@ export default function PitchPerfectForm() {
   const [teamName, setTeamName] = useState('')
   const [projectTitle, setProjectTitle] = useState('')
   const [members, setMembers] = useState(() => [newMember()])
-  const [zip, setZip] = useState(null) // { file, ok }
+  const [proposal, setProposal] = useState(null) // { file, ok }
   const [consent, setConsent] = useState(false)
   const [honey, setHoney] = useState('')
   const [touched, setTouched] = useState({})
@@ -89,7 +89,7 @@ export default function PitchPerfectForm() {
       teamName,
       projectTitle,
       consent,
-      zip: zip ? { name: zip.file.name, size: zip.file.size } : null,
+      proposal: proposal ? { name: proposal.file.name, size: proposal.file.size } : null,
       members: members.map((m) => ({
         name: m.name,
         university: m.university,
@@ -98,14 +98,14 @@ export default function PitchPerfectForm() {
         photo: m.photo ? { type: m.photoType, size: m.photo.size } : null,
       })),
     }),
-    [teamName, projectTitle, consent, zip, members],
+    [teamName, projectTitle, consent, proposal, members],
   )
   const rule = useMemo(() => validateStart(payload).errors, [payload])
   const keys = useMemo(
-    () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'zip', 'consent'],
+    () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'proposal', 'consent'],
     [members],
   )
-  const problem = (key) => (key === 'zip' && zip && !zip.ok ? t.zip.bad : rule[key] || '')
+  const problem = (key) => (key === 'proposal' && proposal && !proposal.ok ? t.proposal.bad : rule[key] || '')
   const errFor = (key) => ((submitted || touched[key]) && problem(key)) || serverErrors[key] || ''
   const touch = (key) => setTouched((o) => (o[key] ? o : { ...o, [key]: true }))
   const clearServer = (key) =>
@@ -138,11 +138,11 @@ export default function PitchPerfectForm() {
     setMember(id, { photo: file, photoType: type }, `members.${index}.photo`)
     touch(`members.${index}.photo`)
   }
-  async function pickZip(file) {
-    const ok = await looksLikeZip(file)
-    setZip({ file, ok })
-    touch('zip')
-    clearServer('zip')
+  async function pickProposal(file) {
+    const ok = await looksLikePdf(file)
+    setProposal({ file, ok })
+    touch('proposal')
+    clearServer('proposal')
   }
 
   // ---------------------------------------------------------------- the flow
@@ -224,7 +224,7 @@ export default function PitchPerfectForm() {
     let lastPaint = 0
     let speed = 0
     for (const item of j.items.filter((i) => i.state === 'pending')) {
-      const label = item.role === 'zip' ? `Uploading your ZIP (${formatBytes(item.file.size)})` : `Uploading the photo of member ${item.who}`
+      const label = item.role === 'proposal' ? `Uploading your proposal (${formatBytes(item.file.size)})` : `Uploading the photo of member ${item.who}`
       setProgress({ loaded: base, total, label, eta: null })
       const r = await putFile(item.url, item.file, item.type, {
         signal: control.signal,
@@ -295,7 +295,7 @@ export default function PitchPerfectForm() {
       const urls = new Map(body.uploads.map((u) => [u.role, u.url]))
       const items = [
         ...members.map((m, i) => ({ role: `photo${i + 1}`, file: m.photo, type: m.photoType, who: i + 1 })),
-        { role: 'zip', file: zip.file, type: 'application/zip', who: 0 },
+        { role: 'proposal', file: proposal.file, type: 'application/pdf', who: 0 },
       ].map((it) => ({ ...it, url: urls.get(it.role), state: 'pending' }))
       if (items.every((i) => typeof i.url === 'string')) {
         job.current = { token: body.token, expiresAt: Number(body.expiresAt) || Date.now() + 100 * 60000, items }
@@ -330,7 +330,7 @@ export default function PitchPerfectForm() {
       <FailPanel
         title={finalState.title}
         message={finalState.message}
-        actions={finalState.allowEdit && <button type="button" onClick={() => backToForm('')} className={ghostBtn}>Change my details</button>}
+        actions={finalState.allowEdit && <button type="button" onClick={() => backToForm('')} className={ghostBtn}>Back to the form</button>}
       />
     )
   }
@@ -427,10 +427,10 @@ export default function PitchPerfectForm() {
       <fieldset className="flex flex-col gap-5 min-w-0">
         <legend className="font-headline font-medium text-2xl text-heading mb-1">{t.filesHeading}</legend>
         {field(
-          'zip',
-          t.zip.label,
-          <FileBox id={fieldId('zip')} error={errFor('zip')} accept={FILE_ACCEPT_ZIP} file={zip && zip.file} chooseText={t.choose} changeText={t.change} onPick={pickZip} />,
-          t.zip.hint,
+          'proposal',
+          t.proposal.label,
+          <FileBox id={fieldId('proposal')} error={errFor('proposal')} accept={FILE_ACCEPT_PDF} file={proposal && proposal.file} chooseText={t.choose} changeText={t.change} onPick={pickProposal} />,
+          t.proposal.hint,
         )}
       </fieldset>
 
@@ -446,11 +446,17 @@ export default function PitchPerfectForm() {
             }}
             aria-required="true"
             aria-invalid={errFor('consent') ? 'true' : undefined}
-            aria-describedby={errFor('consent') ? `${fieldId('consent')}-err` : undefined}
+            aria-describedby={errFor('consent') ? `${fieldId('consent')}-err pp-consent-rules` : 'pp-consent-rules'}
             className="mt-1 h-5 w-5 shrink-0 accent-[#7B5CFA]"
           />
           <span className="font-body text-[15px] leading-[1.6] text-heading">{t.consent}</span>
         </label>
+        <div className="pl-8 rounded-xl">
+          <p className="font-body text-xs font-medium uppercase tracking-[0.14em] text-gold mb-2">{t.consentRulesTitle}</p>
+          <ul id="pp-consent-rules" className="flex flex-col gap-1.5 list-disc pl-5 marker:text-gold font-body text-sm leading-[1.6] text-body">
+            {registrationRules.map((r) => <li key={r}>{r}</li>)}
+          </ul>
+        </div>
         <p className="font-body text-sm text-body/80 pl-8">
           {t.rulesNote}{' '}
           <a href={ppPage.register.rulesLink.href} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4">

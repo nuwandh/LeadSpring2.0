@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ppForm as t, ppPage } from '../../content/pitchperfect.js'
+import { ppForm as t, ppPage, registrationRules } from '../../content/pitchperfect.js'
 import { contacts } from '../../content/contacts.js'
 import CallPill from '../ui/CallPill.jsx'
 import { copyText, formatBytes } from '../../lib/ppRegister.js'
@@ -11,7 +11,7 @@ const ghostCls =
 
 // Program Co-Lead phone numbers (read from contacts.js, so numbers live in one place).
 export function HelpNumbers() {
-  const people = ppPage.help.roles.map((r) => contacts.find((p) => p.role === r)).filter(Boolean)
+  const people = contacts.filter((p) => ppPage.help.roles.includes(p.role))
   return (
     <div className="mt-6 flex flex-col items-center gap-3">
       <p className="font-body text-sm text-body">{t.help}</p>
@@ -90,7 +90,12 @@ export function SuccessPanel({ id }) {
         <span role="status" className="font-body text-sm text-gold min-w-16 text-left">{copied ? s.copied : ''}</span>
       </div>
       <p className="font-body font-medium text-base sm:text-lg leading-[1.6] text-heading mt-8 max-w-[44ch] mx-auto">{s.shot}</p>
-      <p className="font-body font-light text-base leading-[1.7] text-body mt-4 max-w-[44ch] mx-auto">{s.change}</p>
+      <div className="mt-6 max-w-[52ch] mx-auto text-left rounded-2xl border border-violet/20 bg-violet/5 p-5">
+        <h4 className="font-body text-xs font-medium uppercase tracking-[0.14em] text-gold mb-3">{s.rulesTitle}</h4>
+        <ul className="flex flex-col gap-2 list-disc pl-5 marker:text-gold font-body font-light text-[15px] leading-[1.6] text-body">
+          {registrationRules.map((r) => <li key={r}>{r}</li>)}
+        </ul>
+      </div>
       <HelpNumbers />
     </div>
   )

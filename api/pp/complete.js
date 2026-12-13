@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     const code = up && up.ok === false && STATUS[up.code] ? up.code : 'error'
     const out = { ok: false, code }
     if (code === 'incomplete' && Array.isArray(up.missing)) {
-      out.missing = up.missing.filter((r) => /^(zip|photo[1-5])$/.test(String(r)))
+      out.missing = up.missing.filter((r) => /^(proposal|photo[1-5])$/.test(String(r)))
     }
     return send(res, STATUS[code], out)
   } catch {
