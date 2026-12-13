@@ -13,18 +13,16 @@
       try { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion"); } catch (e) {}
     </script>
     <script>
-      // Opening animation: first visit only, never on /pitch-perfect/register, never with reduced motion.
-      // "First visit" is remembered in localStorage; if storage is not available the animation is skipped.
-      // To see it again: localStorage.removeItem("ls_intro_seen") in the browser console, then refresh.
+      // Opening animation: plays when a visitor ARRIVES from outside the site (a link on another site, a typed
+      // address, a bookmark, a new tab), every time. It does not play when moving between pages of this site
+      // (the referrer is then this site), never on /pitch-perfect/register, never with reduced motion.
+      // Nothing is stored. If anything fails, the animation is simply skipped.
       try {
-        var seen = true;
-        try {
-          seen = localStorage.getItem("ls_intro_seen") === "1";
-          if (!seen) localStorage.setItem("ls_intro_seen", "1");
-        } catch (e) { seen = true; }
+        var ref = document.referrer;
+        var fromInside = ref ? new URL(ref).origin === location.origin : false;
         var path = location.pathname.replace(/\/+$/, "").toLowerCase();
         var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!seen && !calm && path !== "/pitch-perfect/register") document.documentElement.classList.add("intro-on");
+        if (!fromInside && !calm && path !== "/pitch-perfect/register") document.documentElement.classList.add("intro-on");
       } catch (e) {}
     </script>
     <style>

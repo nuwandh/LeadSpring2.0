@@ -4,6 +4,7 @@ import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
 import Button from '../ui/Button.jsx'
 import CallPill from '../ui/CallPill.jsx'
+import VenueLink from '../ui/VenueLink.jsx'
 
 const wrap = 'max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col relative z-10'
 const secPad = 'w-full py-16 lg:py-[140px] text-heading relative overflow-hidden'
@@ -38,9 +39,12 @@ export function PpHero() {
         <p style={style('32px', '1s', '0.45s')} className="hero-in font-body text-sm sm:text-base font-medium uppercase tracking-[0.14em] text-gold mb-3">
           {h.closes}
         </p>
-        <p style={style('32px', '1s', '0.55s')} className="hero-in font-body font-light text-base lg:text-[19px] leading-[1.7] text-body mb-8 lg:mb-12">
+        <p style={style('32px', '1s', '0.55s')} className="hero-in font-body font-light text-base lg:text-[19px] leading-[1.7] text-body mb-2">
           {h.finale}
         </p>
+        <div style={style('32px', '1s', '0.62s')} className="hero-in mb-8 lg:mb-12">
+          <VenueLink />
+        </div>
         <div style={style('32px', '1s', '0.7s')} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
           <Button href={c.registerCta.href}>{c.registerCta.label}</Button>
           {c.booklet.show && (
@@ -67,7 +71,10 @@ export function PpTimeline() {
               className="group p-5 lg:py-10 lg:px-6 lg:-mx-6 rounded-xl lg:rounded-2xl border border-violet/15 lg:border-transparent bg-[#120E22]/65 lg:bg-transparent grid grid-cols-1 lg:grid-cols-12 items-center gap-2 lg:gap-6 transition-all duration-300 lg:hover:bg-[#120D26]/60"
             >
               <h3 className="lg:col-span-4 font-headline font-medium text-2xl lg:text-3xl text-gold">{row.date}</h3>
-              <p className="lg:col-span-8 font-body font-light text-base lg:text-[19px] leading-[1.7] text-heading">{row.text}</p>
+              <div className="lg:col-span-8">
+                <p className="font-body font-light text-base lg:text-[19px] leading-[1.7] text-heading">{row.text}</p>
+                {row.venue && <VenueLink className="mt-2" />}
+              </div>
             </li>
           ))}
         </ol>

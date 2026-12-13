@@ -5,7 +5,7 @@
 //  - no text promises an email or self-editing; the browser deadline equals the server default
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { event } from '../src/content/event.js'
-import { nav, navCta, hero, footer, homeCards } from '../src/content/event.js'
+import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/event.js'
 import { ppPage, ppForm, submissionsCloseAt, registrationOpen } from '../src/content/pitchperfect.js'
 import { schedule } from '../src/content/schedule.js'
 import { faq } from '../src/content/faq.js'
@@ -33,11 +33,11 @@ console.log('\nLinks go somewhere real')
 const homeIds = new Set(walk('src/components/sections').flatMap((f) => [...read(f).matchAll(/\bid(?:="|\s*=\s*')([\w-]+)["']/g)].map((m) => m[1])))
 const hrefs = []
 const add = (label, href) => hrefs.push([label, href])
-nav.forEach((n) => (n.children ? n.children.forEach((c) => add(`nav ${c.label}`, c.href)) : add(`nav ${n.label}`, n.href)))
+nav.forEach((n) => (n.children ? n.children.filter((c) => !c.disabled).forEach((c) => add(`nav ${c.label}`, c.href)) : add(`nav ${n.label}`, n.href)))
 add('header button', navCta.href)
 add('hero primary', hero.primaryCta.href); add('hero secondary', hero.secondaryCta.href)
 footer.links.forEach((l) => add(`footer ${l.label}`, l.href))
-homeCards.items.forEach((c) => add(`card ${c.title}`, c.cta.href))
+homeCards.items.filter((c) => c.cta).forEach((c) => add(`card ${c.title}`, c.cta.href))
 add('pp register button', ppPage.registerCta.href); add('rules link', ppPage.register.rulesLink.href)
 for (const [label, href] of hrefs) {
   const [path, hash] = href.split('#')
@@ -58,11 +58,34 @@ check('old App.jsx is gone', !existsSync(new URL('../src/App.jsx', import.meta.u
 console.log('\nOpening animation (index.html)')
 const indexHtml = read('index.html')
 check('intro overlay exists and is hidden from screen readers', /<div id="intro" aria-hidden="true">/.test(indexHtml))
-check('first visit is remembered in localStorage, inside try/catch', /ls_intro_seen/.test(indexHtml) && /try\s*\{[\s\S]*ls_intro_seen[\s\S]*\}\s*catch/.test(indexHtml))
+check('plays on arrival from outside (referrer check), inside try/catch', /document\.referrer/.test(indexHtml) && /origin === location\.origin/.test(indexHtml) && /try\s*\{[\s\S]*document\.referrer[\s\S]*\}\s*catch/.test(indexHtml))
+check('no "first visit only" rule: nothing is stored', !/localStorage|sessionStorage|ls_intro_seen/.test(indexHtml))
 check('skipped for reduced motion in the script and in CSS', /prefers-reduced-motion: reduce\)"\)\.matches/.test(indexHtml) && /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#intro\s*\{\s*display:\s*none/.test(indexHtml))
 check('never on /pitch-perfect/register', /"\/pitch-perfect\/register"/.test(indexHtml))
 check('tap or key skips it, with a 1.7 s fail-safe', /pointerdown/.test(indexHtml) && /keydown/.test(indexHtml) && /setTimeout\(end,\s*1700\)/.test(indexHtml))
 check('uses the existing logo file, no new image or outside script', /src="\/images\/leadspring-logo\.svg"/.test(indexHtml) && !/<script[^>]+src="https?:/.test(indexHtml))
+
+console.log('\nDiscover Track teaser, venue link, booklet')
+const dt = homeCards.items.find((i) => i.title === 'Discover Track')
+check('Discover Track is the 3rd home card, after the other two', homeCards.items.length === 3 && homeCards.items[2] === dt)
+check('teaser text and label are exactly as agreed', dt && dt.label === 'Coming soon' && dt.text === 'Something new is on the way. Stay tuned.')
+check('teaser has no link or button', dt && !dt.cta && !('href' in dt))
+const dtNav = nav.find((n) => n.children).children.find((c) => /Discover Track/.test(c.label))
+check('Events menu has "Discover Track (Coming soon)", disabled, no href', dtNav && dtNav.label === 'Discover Track (Coming soon)' && dtNav.disabled === true && !dtNav.href)
+const srcFiles = [...walk('src'), 'index.html', 'package.json'].filter((f) => /\.(jsx?|html|json|css)$/.test(f))
+const dtHits = srcFiles.filter((f) => /discover track/i.test(read(f)))
+check('"Discover Track" appears only in src/content/event.js', dtHits.length === 1 && dtHits[0] === 'src/content/event.js', dtHits.join(','))
+check('no date, venue, time or activity next to the teaser', !/discover track[^\n]{0,200}(\d{4}|venue|workshop|hackathon|compet)/i.test(read('src/content/event.js')))
+check('map link is stored once, in event.js', venue.mapUrl === 'https://maps.app.goo.gl/4qwL2Snw6n5BU6Lz7' && srcFiles.filter((f) => read(f).includes('maps.app.goo.gl')).join() === 'src/content/event.js')
+check('venue name is "SLIIT Malabe Campus"', venue.name === 'SLIIT Malabe Campus')
+const vl = read('src/components/ui/VenueLink.jsx')
+check('venue link opens in a new tab with noopener noreferrer, no embedded map', /target="_blank"/.test(vl) && /rel="noopener noreferrer"/.test(vl) && !/<iframe/.test(vl))
+check('venue is shown through VenueLink (hero + timeline), not as plain text', (read('src/components/pitchperfect/Sections.jsx').match(/<VenueLink/g) || []).length === 2 && !/SLIIT Malabe/.test(read('src/content/pitchperfect.js')))
+check('booklet.show is false', ppPage.booklet.show === false)
+check('no booklet PDF in public/', !existsSync(new URL('../public/PitchPerfect_Round01_Booklet.pdf', import.meta.url)))
+check('consent no longer mentions a booklet; rules are on the Pitch Perfect page', !/booklet/i.test(ppForm.consent) && /competition rules on the Pitch Perfect page/.test(ppForm.consent))
+const bookletText = ['src/content/event.js', 'src/content/faq.js', 'src/content/schedule.js', 'src/content/contacts.js'].filter((f) => /booklet/i.test(read(f)))
+check('no other page text mentions the booklet', bookletText.length === 0, bookletText.join(','))
 
 console.log('\nContent rules')
 check('Webinar 03 date is "To be announced"', schedule.find((w) => w.n === '03').date === 'To be announced')

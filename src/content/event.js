@@ -21,6 +21,7 @@ export const nav = [
     children: [
       { label: 'Webinar Series', href: '/webinars' },
       { label: 'Pitch Perfect', href: '/pitch-perfect' },
+      { label: 'Discover Track (Coming soon)', disabled: true }, // teaser only: no page, no link
     ],
   },
   { label: 'FAQ', href: '/#faq' },
@@ -37,6 +38,13 @@ export const hero = {
   primaryCta: { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' },
   secondaryCta: { label: 'View webinars', href: '/webinars' },
   imageAlt: 'Black chess knight piece with gold accents',
+}
+
+// Pitch Perfect finale venue. The map link is stored here once; every place that shows the venue uses it.
+export const venue = {
+  name: 'SLIIT Malabe Campus',
+  mapUrl: 'https://maps.app.goo.gl/4qwL2Snw6n5BU6Lz7',
+  mapLabel: 'View on Google Maps',
 }
 
 export const stats = [
@@ -79,7 +87,7 @@ export const footer = {
 // Home page: the two cards that lead to the detail pages. Keep them short; the details live on those pages.
 export const homeCards = {
   tag: 'EVENTS',
-  before: 'Two ways to',
+  before: 'Ways to',
   gold: 'take part',
   after: '',
   items: [
@@ -92,6 +100,13 @@ export const homeCards = {
       title: 'Pitch Perfect',
       text: 'From Ideas to Investment: a team competition for undergraduates.',
       cta: { label: 'View Pitch Perfect', href: '/pitch-perfect' },
+    },
+    // Teaser only. Not clickable. Do not add a date, venue, time or activities here.
+    {
+      title: 'Discover Track',
+      text: 'Something new is on the way. Stay tuned.',
+      teaser: true,
+      label: 'Coming soon',
     },
   ],
 }

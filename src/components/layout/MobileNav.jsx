@@ -22,10 +22,14 @@ export default function MobileNav({ open, links, cta, onClose }) {
               <span className="block pt-4 pb-1 font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{l.label}</span>
               <ul className="pb-2">
                 {l.children.map((c) => (
-                  <li key={c.href}>
-                    <a href={c.href} onClick={onClose} className="block py-3 pl-4 font-headline text-2xl text-heading hover:text-gold transition-colors">
-                      {c.label}
-                    </a>
+                  <li key={c.label}>
+                    {c.disabled ? (
+                      <span aria-disabled="true" className="block py-3 pl-4 font-headline text-2xl text-body/55 cursor-not-allowed select-none">{c.label}</span>
+                    ) : (
+                      <a href={c.href} onClick={onClose} className="block py-3 pl-4 font-headline text-2xl text-heading hover:text-gold transition-colors">
+                        {c.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

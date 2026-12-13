@@ -2,13 +2,16 @@
 // All text here. Only facts from the Round 01 booklet / owner. Unknown = "To be announced".
 
 // ---- /pitch-perfect page ----
+const BOOKLET_ON = false
+
 export const ppPage = {
   docTitle: 'Pitch Perfect: From Ideas to Investment | Lead Spring 2.0',
-  // Both buttons sit at the top of /pitch-perfect. The booklet button appears only if the file exists in public/
-  // (checked by vite.config.js when the site is built).
+  // The booklet is HIDDEN for now (BOOKLET_ON = false): no button or link on any page.
+  // To show it again: put the PDF at public/PitchPerfect_Round01_Booklet.pdf, set BOOKLET_ON = true, rebuild.
+  // (It also needs the file to exist when the site is built, checked by vite.config.js.)
   registerCta: { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' },
   booklet: {
-    show: typeof __BOOKLET_EXISTS__ !== 'undefined' && __BOOKLET_EXISTS__ === true,
+    show: BOOKLET_ON && typeof __BOOKLET_EXISTS__ !== 'undefined' && __BOOKLET_EXISTS__ === true,
     label: 'Download booklet (PDF)',
     href: '/PitchPerfect_Round01_Booklet.pdf',
   },
@@ -19,7 +22,7 @@ export const ppPage = {
     gold: 'From Ideas',
     after: 'to Investment',
     closes: 'Submissions close 27 December 2026',
-    finale: 'Finale: 23 January 2027, SLIIT Malabe',
+    finale: 'Finale: 23 January 2027',
   },
 
   timeline: {
@@ -32,7 +35,7 @@ export const ppPage = {
       { date: '27 Dec 2026', text: 'Submissions close' },
       { date: '28 Dec 2026', text: 'Submissions handed over to the judges' },
       { date: '8 Jan 2027', text: 'Top 10 teams announced' },
-      { date: '23 Jan 2027', text: 'Finale at SLIIT Malabe' },
+      { date: '23 Jan 2027', text: 'Finale', venue: true },
     ],
   },
 
@@ -201,7 +204,7 @@ export const ppForm = {
   change: 'Change file',
   rulesNote: 'Read the competition rules:',
   rulesPage: 'Pitch Perfect page',
-  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the competition rules.',
+  consent: 'We agree that the organisers may store these details and files to run the competition, and accept the competition rules on the Pitch Perfect page.',
   security: { label: 'Security check', needed: 'Please complete the security check above.', failed: 'The security check could not load. Check your connection, turn off any content blocker, then reload this page.', unavailable: 'Registration is not available right now. Please try again later.' },
   submit: 'Register',
   fixErrors: 'Please fix the highlighted fields.',

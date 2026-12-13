@@ -13,7 +13,7 @@ function EventsMenu({ item }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const btn = useRef(null)
-  const current = item.children.some((c) => c.href === here() || (c.href !== '/' && here().startsWith(c.href)))
+  const current = item.children.some((c) => c.href && (c.href === here() || (c.href !== '/' && here().startsWith(c.href))))
 
   const items = () => [...root.current.querySelectorAll('[data-menu-item]')]
   const focusItem = (i) => {
@@ -75,12 +75,17 @@ function EventsMenu({ item }) {
       <ul
         id="events-menu"
         inert={!open}
-        className={`absolute left-1/2 -translate-x-1/2 top-full mt-4 min-w-[230px] rounded-2xl frosted-glass p-2 transition-[opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`absolute left-1/2 -translate-x-1/2 top-full mt-4 min-w-[280px] rounded-2xl frosted-glass p-2 transition-[opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           open ? 'opacity-100 translate-y-0 visible' : 'opacity-0 -translate-y-2 invisible pointer-events-none'
         }`}
       >
         {item.children.map((c) => (
-          <li key={c.href}>
+          <li key={c.label}>
+            {c.disabled ? (
+              <span aria-disabled="true" className="block rounded-xl px-4 py-3 font-body text-[15px] tracking-[0.03em] text-body/55 cursor-not-allowed select-none">
+                {c.label}
+              </span>
+            ) : (
             <a
               data-menu-item
               href={c.href}
@@ -90,6 +95,7 @@ function EventsMenu({ item }) {
             >
               {c.label}
             </a>
+            )}
           </li>
         ))}
       </ul>
