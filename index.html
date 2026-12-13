@@ -12,12 +12,87 @@
       // Motion is only enabled when JavaScript runs and the visitor has not asked for reduced motion.
       try { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion"); } catch (e) {}
     </script>
+    <script>
+      // Opening animation: first visit only, never on /pitch-perfect/register, never with reduced motion.
+      // "First visit" is remembered in localStorage; if storage is not available the animation is skipped.
+      // To see it again: localStorage.removeItem("ls_intro_seen") in the browser console, then refresh.
+      try {
+        var seen = true;
+        try {
+          seen = localStorage.getItem("ls_intro_seen") === "1";
+          if (!seen) localStorage.setItem("ls_intro_seen", "1");
+        } catch (e) { seen = true; }
+        var path = location.pathname.replace(/\/+$/, "").toLowerCase();
+        var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!seen && !calm && path !== "/pitch-perfect/register") document.documentElement.classList.add("intro-on");
+      } catch (e) {}
+    </script>
+    <style>
+      /* Opening animation (1.5 s in total): logo fades in, a thin gold line fills under it, then the cover fades away.
+         The overlay is hidden unless the script above turns it on, and it hides itself when the animation ends,
+         so it can never stay stuck. Only opacity and transform are animated. */
+      #intro { display: none; }
+      html.intro-on #intro {
+        display: flex; position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center;
+        background: radial-gradient(ellipse 60% 45% at 50% 46%, rgba(123, 92, 250, 0.16), transparent 70%), #06050C;
+        animation: intro-out 0.45s ease 1.05s both;
+      }
+      #intro .intro-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+      #intro img { display: block; width: min(52vw, 230px); height: auto; opacity: 0; animation: intro-logo 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+      #intro .intro-line {
+        display: block; height: 2px; width: min(46vw, 200px); border-radius: 2px;
+        background: linear-gradient(90deg, #9F7B34, #C9A55C, #F0DBA5);
+        transform: scaleX(0); transform-origin: left center;
+        animation: intro-line 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+      }
+      @keyframes intro-logo { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+      @keyframes intro-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes intro-out { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+      @media (prefers-reduced-motion: reduce) { #intro { display: none !important; } }
+    </style>
     <noscript><style>.reveal, .hero-in { opacity: 1 !important; transform: none !important; animation: none !important; }</style></noscript>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <div id="intro" aria-hidden="true">
+      <div class="intro-inner">
+        <img src="/images/leadspring-logo.svg" alt="" width="256" height="192" fetchpriority="high" />
+        <span class="intro-line"></span>
+      </div>
+    </div>
+    <script>
+      // Removes the opening animation when it ends, or at once on a tap or key press. A fail-safe timer
+      // removes it at 1.7 s in any case (the CSS has already hidden it at 1.5 s).
+      (function () {
+        var el = document.getElementById("intro");
+        if (!el) return;
+        if (!document.documentElement.classList.contains("intro-on")) { el.remove(); return; }
+        var done = false;
+        var events = ["pointerdown", "keydown", "touchstart"];
+        function end() {
+          if (done) return;
+          done = true;
+          events.forEach(function (t) { window.removeEventListener(t, skip, true); });
+          document.documentElement.classList.remove("intro-on");
+          el.remove();
+        }
+        function skip() {
+          if (done) return;
+          events.forEach(function (t) { window.removeEventListener(t, skip, true); });
+          var o = getComputedStyle(el).opacity;
+          el.style.animation = "none";
+          el.style.opacity = o;
+          void el.offsetWidth;
+          el.style.transition = "opacity 0.2s ease";
+          el.style.opacity = "0";
+          setTimeout(end, 230);
+        }
+        events.forEach(function (t) { window.addEventListener(t, skip, { capture: true, passive: true }); });
+        setTimeout(end, 1700);
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

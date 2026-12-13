@@ -55,6 +55,15 @@ const importers = walk('src').filter((f) => /\.jsx?$/.test(f)).filter((f) => /[.
 check('Header and Footer are imported only by SiteLayout', importers.length === 1 && importers[0].endsWith('SiteLayout.jsx'), importers.join(','))
 check('old App.jsx is gone', !existsSync(new URL('../src/App.jsx', import.meta.url)))
 
+console.log('\nOpening animation (index.html)')
+const indexHtml = read('index.html')
+check('intro overlay exists and is hidden from screen readers', /<div id="intro" aria-hidden="true">/.test(indexHtml))
+check('first visit is remembered in localStorage, inside try/catch', /ls_intro_seen/.test(indexHtml) && /try\s*\{[\s\S]*ls_intro_seen[\s\S]*\}\s*catch/.test(indexHtml))
+check('skipped for reduced motion in the script and in CSS', /prefers-reduced-motion: reduce\)"\)\.matches/.test(indexHtml) && /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#intro\s*\{\s*display:\s*none/.test(indexHtml))
+check('never on /pitch-perfect/register', /"\/pitch-perfect\/register"/.test(indexHtml))
+check('tap or key skips it, with a 1.7 s fail-safe', /pointerdown/.test(indexHtml) && /keydown/.test(indexHtml) && /setTimeout\(end,\s*1700\)/.test(indexHtml))
+check('uses the existing logo file, no new image or outside script', /src="\/images\/leadspring-logo\.svg"/.test(indexHtml) && !/<script[^>]+src="https?:/.test(indexHtml))
+
 console.log('\nContent rules')
 check('Webinar 03 date is "To be announced"', schedule.find((w) => w.n === '03').date === 'To be announced')
 check('3 webinars', schedule.length === 3)
