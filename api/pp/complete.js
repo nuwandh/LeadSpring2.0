@@ -25,7 +25,7 @@ export default async function handler(req, res) {
 
     // The signed token says which team and which files (names and exact sizes) to expect.
     const t = verifyToken(body.token)
-    if (!t || !/^PP26-[0-9]{3,}$/.test(String(t.tid)) || !Array.isArray(t.files) || t.files.length < 2 || t.files.length > 6) {
+    if (!t || !/^PP26-[0-9]{3,}$/.test(String(t.tid)) || !Array.isArray(t.files) || t.files.length < 2 || t.files.length > 5) {
       return send(res, 400, { ok: false, code: 'invalid' })
     }
     if (!Number.isFinite(t.iat)) return send(res, 400, { ok: false, code: 'invalid' })
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
     const code = up && up.ok === false && STATUS[up.code] ? up.code : 'error'
     const out = { ok: false, code }
     if (code === 'incomplete' && Array.isArray(up.missing)) {
-      out.missing = up.missing.filter((r) => /^(proposal|photo[1-5])$/.test(String(r)))
+      out.missing = up.missing.filter((r) => /^(proposal|photo[1-4])$/.test(String(r)))
     }
     return send(res, STATUS[code], out)
   } catch {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { universities, OTHER_UNIVERSITY, universityText as ut } from '../../content/universities.js'
 import { ppForm as t, ppPage, submissionsCloseAt, registrationRules } from '../../content/pitchperfect.js'
-import { LIMITS, validateStart } from '../../lib/validation.js'
+import { LIMITS, validateStart, PROTOTYPE_TYPES, PROTOTYPE_OTHER } from '../../lib/validation.js'
 import { turnstileSiteKey } from '../../lib/turnstile.js'
 import { startRequest, completeRequest, putFile, detectPhotoType, looksLikePdf, formatBytes, formatEta } from '../../lib/ppRegister.js'
 import TurnstileWidget from './TurnstileWidget.jsx'
@@ -39,6 +39,9 @@ export default function PitchPerfectForm() {
   const [members, setMembers] = useState(() => [newMember()])
   const [proposal, setProposal] = useState(null) // { file, ok }
   const [consent, setConsent] = useState(false)
+  const [prototype, setPrototype] = useState(false) // "we have a working prototype or MVP"
+  const [prototypeType, setPrototypeType] = useState('')
+  const [prototypeOther, setPrototypeOther] = useState('')
   const [honey, setHoney] = useState('')
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
@@ -91,6 +94,9 @@ export default function PitchPerfectForm() {
       teamName,
       projectTitle,
       consent,
+      prototype,
+      prototypeType,
+      prototypeOther,
       proposal: proposal ? { name: proposal.file.name, size: proposal.file.size } : null,
       members: members.map((m) => ({
         name: m.name,
@@ -100,15 +106,16 @@ export default function PitchPerfectForm() {
         photo: m.photo ? { type: m.photoType, size: m.photo.size } : null,
       })),
     }),
-    [teamName, projectTitle, consent, proposal, members],
+    [teamName, projectTitle, consent, prototype, prototypeType, prototypeOther, proposal, members],
   )
   const rule = useMemo(() => validateStart(payload).errors, [payload])
   const keys = useMemo(
-    () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'proposal', 'consent'],
+    () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'proposal', 'prototypeType', 'prototypeOther', 'prototype', 'consent'],
     [members],
   )
   const problem = (key) => {
     if (key === 'proposal' && proposal && !proposal.ok) return t.proposal.bad
+    if (key === 'prototypeOther' && prototypeType !== PROTOTYPE_OTHER) return ''
     const um = key.match(/^members\.(\d+)\.university$/)
     const um2 = um && members[Number(um[1])]
     if (um2 && !um2.uniChoice) return ut.chooseError
@@ -477,6 +484,73 @@ export default function PitchPerfectForm() {
           t.proposal.hint,
         )}
       </fieldset>
+
+      <fieldset className="flex flex-col gap-5 min-w-0">
+        <legend className="font-headline font-medium text-2xl text-heading mb-1">{t.prototypeHeading}</legend>
+        <div className="grid gap-5 md:grid-cols-2">
+          <Field id={fieldId('prototypeType')} label={t.prototypeType.label} error={errFor('prototypeType')}>
+            <select
+              id={fieldId('prototypeType')}
+              name="prototypeType"
+              value={prototypeType}
+              onChange={(e) => {
+                setPrototypeType(e.target.value)
+                touch('prototypeType')
+                clearServer('prototypeType')
+                clearServer('prototypeOther')
+              }}
+              onBlur={() => touch('prototypeType')}
+              aria-required="true"
+              aria-invalid={errFor('prototypeType') ? 'true' : undefined}
+              aria-describedby={errFor('prototypeType') ? `${fieldId('prototypeType')}-err` : undefined}
+              className={`${inputCls} ${errFor('prototypeType') ? 'border-[#ff9b9b]/70' : 'border-violet/25'} ${prototypeType === '' ? 'text-body/60' : ''}`}
+            >
+              <option value="">{t.prototypeType.placeholder}</option>
+              {PROTOTYPE_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </Field>
+          {prototypeType === PROTOTYPE_OTHER && (
+            <Field id={fieldId('prototypeOther')} label={t.prototypeOther.label} error={errFor('prototypeOther')} hint={t.prototypeOther.hint}>
+              <TextInput
+                id={fieldId('prototypeOther')}
+                name="prototypeOther"
+                value={prototypeOther}
+                error={errFor('prototypeOther')}
+                onChange={(e) => {
+                  setPrototypeOther(e.target.value)
+                  clearServer('prototypeOther')
+                }}
+                onBlur={() => touch('prototypeOther')}
+                aria-required="true"
+                maxLength={100}
+                autoComplete="off"
+                placeholder={t.prototypeOther.placeholder}
+              />
+            </Field>
+          )}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <label className="flex items-start gap-3 cursor-pointer">
+          <input
+            id={fieldId('prototype')}
+            type="checkbox"
+            checked={prototype}
+            onChange={(e) => {
+              setPrototype(e.target.checked)
+              touch('prototype')
+              clearServer('prototype')
+            }}
+            aria-required="true"
+            aria-invalid={errFor('prototype') ? 'true' : undefined}
+            aria-describedby={errFor('prototype') ? `${fieldId('prototype')}-err` : undefined}
+            className="mt-1 h-5 w-5 shrink-0 accent-[#7B5CFA]"
+          />
+          <span className="font-body text-[15px] leading-[1.6] text-heading">{t.prototype.label}</span>
+        </label>
+        {errFor('prototype') && <p id={`${fieldId('prototype')}-err`} className="font-body text-sm text-[#ff9b9b]">{errFor('prototype')}</p>}
+      </div>
 
       <div className="flex flex-col gap-2">
         <label className="flex items-start gap-3 cursor-pointer">

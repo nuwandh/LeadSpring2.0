@@ -9,8 +9,12 @@ import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/even
 import { ppPage, ppForm, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
 import { universities, OTHER_UNIVERSITY } from '../src/content/universities.js'
 import { schedule } from '../src/content/schedule.js'
+import { webinarStatus } from '../src/lib/webinar.js'
+import { awareness } from '../src/content/awareness.js'
 import { faq } from '../src/content/faq.js'
 import { DEFAULT_DEADLINE } from '../api/_lib/pp.js'
+import { LIMITS, PROTOTYPE_TYPES, PROTOTYPE_OTHER } from '../src/lib/validation.js'
+import { webinarsPage } from '../src/content/event.js'
 
 let pass = 0
 let fail = 0
@@ -90,7 +94,9 @@ check('no other page text mentions the booklet', bookletText.length === 0, bookl
 
 console.log('\nProposal only, pitching competition, registration rules')
 const textFiles = [...walk('src'), ...walk('api'), ...walk('apps-script'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|gs|json)$/.test(f))
-const banned = textFiles.flatMap((f) => [...read(f).matchAll(/\b(videos?|zip|zipped|presenters?|youtube|shark\s*tank)\b/gi)].map((m) => `${f}: ${m[0]}`))
+// The FAQ may say plainly that no video is needed (V2 booklet FAQ); nothing else may mention video.
+const faqVideoOk = (t) => t.replace(/Do we need a video\?/g, '').replace(/No video is needed\./g, '')
+const banned = textFiles.flatMap((f) => [...faqVideoOk(read(f)).matchAll(/\b(videos?|zip|zipped|presenters?|youtube|shark\s*tank)\b/gi)].map((m) => `${f}: ${m[0]}`))
 // Apps Script may mention the old header "ZIP File ID" once, for the one-time rename (see OLD_PROPOSAL_HEADER).
 const bannedReal = banned.filter((b) => !/Code\.gs: ZIP$/.test(b))
 check('no mention of video, ZIP, presenters, YouTube or Shark Tank in site, API or content', bannedReal.length === 0, bannedReal.slice(0, 5).join(' | '))
@@ -98,10 +104,10 @@ check('Apps Script mentions ZIP only for renaming the old header', banned.filter
 check('proposal limit is 20 MB, PDF, in browser and server code', /proposalBytes: 20 \* 1024 \* 1024/.test(read('src/lib/validation.js')) && /PROPOSAL_MAX = 20971520/.test(read('apps-script/Code.gs')) && /\.pdf\$\/i/.test(read('src/lib/validation.js')))
 check('submission section asks for one PDF proposal only', ppPage.submit.items.length === 1 && ppPage.submit.items[0].title === 'Proposal' && /20 MB/.test(ppPage.submit.intro))
 const allRules = [
-  /can register only once/i,
-  /details cannot be changed after you submit/i,
-  /replace your proposal until the deadline by sending the new PDF to the Program Co-Leads/i,
-  /cannot attend for a valid reason, such as illness, contact the Program Co-Leads/i,
+  /Each team can register only once/i,
+  /Team members and team details are locked after you register/i,
+  /replace your proposal until the deadline, only by contacting the Program Co-Leads/i,
+  /For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December/i,
 ]
 const rulesList = registrationRules.join(' | ')
 check('the 4 registration rules are written once, exactly as agreed', registrationRules.length === 4 && allRules.every((re, i) => re.test(registrationRules[i])), rulesList)
@@ -110,7 +116,7 @@ check('rules shown on the register page', usesRules('src/components/pages/Regist
 check('rules shown beside the consent checkbox', usesRules('src/components/registration/PitchPerfectForm.jsx') && /registration rules/i.test(ppForm.consent))
 check('rules shown on the success screen', usesRules('src/components/registration/Panels.jsx'))
 const faqText = JSON.stringify(ppPage.faq.items)
-check('FAQ answers the 4 rules', allRules.every((re) => re.test(faqText)) || (/register only once/i.test(faqText) && /cannot be changed after you submit/i.test(faqText) && /Send the new PDF to the Program Co-Leads/i.test(faqText) && /cannot attend for a valid reason, such as illness, contact the Program Co-Leads/i.test(faqText)))
+check('FAQ answers the 4 rules', /can register only once/i.test(faqText) && /locked after you register/i.test(faqText) && /Can I replace my proposal/.test(faqText) && /only by contacting the Program Co-Leads/i.test(faqText) && /supporting proof to the Program Co-Leads by 25 December/i.test(faqText))
 check('no text still says a submission or details can be changed by the team', !/change (my|your|our) (submission|details)|edit your submission|Change my details/i.test(JSON.stringify({ ppPage, ppForm }) + read('src/components/registration/PitchPerfectForm.jsx')))
 
 console.log('\nUniversity drop-down')
@@ -118,6 +124,22 @@ check('list has at least 25 universities, no duplicates, no empty names', univer
 check('list is sorted A to Z', JSON.stringify(universities) === JSON.stringify([...universities].sort((a, b) => a.localeCompare(b, 'en'))))
 check('the "Other" marker cannot clash with a real name', !universities.includes(OTHER_UNIVERSITY))
 check('form uses the drop-down and the "Other" box', /universities\.map/.test(read('src/components/registration/PitchPerfectForm.jsx')) && /OTHER_UNIVERSITY/.test(read('src/components/registration/PitchPerfectForm.jsx')))
+
+console.log('\nWebinar 02 date, no Shark Tank, awareness session')
+const w2 = schedule.find((w) => w.n === '02')
+check('Webinar 02 date is 21 Dec 2026', w2.date === '21 Dec 2026', w2.date)
+check('Webinar 02 closes at 19:00 on 21 Dec (same time as before)', w2.closesAt === '2026-12-21T19:00:00+05:30', w2.closesAt)
+check('Webinar 02 is still open before that moment and closed from it', webinarStatus(w2, new Date('2026-12-21T18:59:59+05:30').getTime()) !== 'closed' && webinarStatus(w2, new Date('2026-12-21T19:00:00+05:30').getTime()) === 'closed' && webinarStatus(w2, new Date('2026-12-17T20:00:00+05:30').getTime()) !== 'closed')
+const old17 = [...walk('src'), ...walk('api'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|json)$/.test(f)).filter((f) => /\b17 Dec|December 17|Dec 17|2026-12-17/.test(read(f)))
+check('the old date (17 Dec) appears nowhere in the site', old17.length === 0, old17.join(','))
+const sharkHits = [...walk('src'), ...walk('api'), ...walk('apps-script'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|gs|json|css)$/.test(f)).filter((f) => /shark|\btank\b/i.test(read(f)))
+check('no "shark" or "tank" anywhere in the site, API or Apps Script', sharkHits.length === 0, sharkHits.join(','))
+check('Pitch Perfect is described as a pitching competition', /pitching competition/.test(homeCards.items.find((i) => i.title === 'Pitch Perfect').text))
+check('awareness card: exact text, no date, link, time or venue', awareness.title === 'Pitch Perfect Awareness Session' && awareness.text === 'Learn what Pitch Perfect is and how to take part.' && awareness.dateTba === 'Date to be announced.' && awareness.date === '' && !Object.keys(awareness).some((k) => /href|link|url|time|venue/i.test(k)))
+const an = read('src/components/ui/AwarenessNote.jsx')
+check('awareness card is plain text: no link, button or click handler', !/<a\b|<button|onClick|href=|Button/.test(an))
+check('awareness card is on the home page and on /pitch-perfect', /AwarenessNote/.test(read('src/components/sections/EventCards.jsx')) && /<PpAwareness/.test(read('src/components/pages/PitchPerfectPage.jsx')))
+check('Events dropdown has no "Awareness Session" item (kept out on purpose)', !nav.find((n) => n.children).children.some((c) => /awareness/i.test(c.label)))
 
 console.log('\nContent rules')
 check('Webinar 03 date is "To be announced"', schedule.find((w) => w.n === '03').date === 'To be announced')
@@ -128,6 +150,27 @@ check('no text promises an email or self-editing', !promises, String(promises))
 check('browser deadline equals the server default deadline', submissionsCloseAt === DEFAULT_DEADLINE, `${submissionsCloseAt} vs ${DEFAULT_DEADLINE}`)
 check('registrationOpen is a boolean', typeof registrationOpen === 'boolean')
 console.log(`        (registrationOpen is ${registrationOpen}; booklet button is ${ppPage.booklet.show ? 'shown' : 'hidden'} in this run)`)
+
+
+console.log('\nRound 01 booklet V2')
+const ppAll = JSON.stringify({ ppPage, ppForm, registrationRules })
+const formSrc = read('src/components/registration/PitchPerfectForm.jsx')
+check('team size is 1 to 4 (validation, form text, Apps Script)', LIMITS.maxMembers === 4 && /MAX_MEMBERS = 4/.test(read('apps-script/Code.gs')) && /1 to 4/.test(ppAll) && !/1 to 5|up to four teammates|6 to 9/i.test(ppAll + formSrc))
+check('tagline is "From Ideas to Impact" and the old one is gone', /From Ideas to Impact/.test(JSON.stringify({ event, homeCards, ppPage })) && !/Investment/i.test(ppAll + JSON.stringify({ event, homeCards })))
+check('prototype list has the 8 agreed options, "Other" last', PROTOTYPE_TYPES.length === 8 && PROTOTYPE_TYPES[7] === PROTOTYPE_OTHER && PROTOTYPE_OTHER === 'Other')
+check('Apps Script has the same 8 prototype options', PROTOTYPE_TYPES.every((t) => read('apps-script/Code.gs').includes(`'${t}'`)))
+check('form has the prototype checkbox, type drop-down and Other text', /fieldId\('prototype'\)/.test(formSrc) && /fieldId\('prototypeType'\)/.test(formSrc) && /fieldId\('prototypeOther'\)/.test(formSrc) && /type="checkbox"/.test(formSrc))
+check('API forwards the prototype fields', /prototypeType/.test(read('api/pp/start.js')) && /prototypeOther/.test(read('api/pp/start.js')))
+check('new sheet columns are appended at the END of the header list', /'Prototype Type', 'Prototype Details'[^\n]*\n\]/.test(read('apps-script/Code.gs')))
+check('proposal: 12 to 15 pages, A4, English, 20 MB, 6 sections', /12 to 15/.test(ppAll) && /A4/.test(ppAll) && /English/.test(ppAll) && /20 MB/.test(ppAll) && ppPage.submit.proposal.length === 6)
+check('no code counts PDF pages (page limit is text only)', !/page ?count|numPages|pdf-lib|pdfjs/i.test(read('src/lib/validation.js') + formSrc + read('api/pp/start.js') + read('apps-script/Code.gs')))
+check('deadline is shown as 27 December 2026 with no time', /27 December 2026/.test(ppAll) && !/11:59|23:59/.test(ppAll))
+check('webinar 02 is Beyond Checkmate (From Idea to Enterprise), 21 Dec 2026, 7:00 PM to 8:30 PM', schedule[1].name === 'Beyond Checkmate (From Idea to Enterprise)' && schedule[1].date === '21 Dec 2026' && schedule[1].time === '7:00 PM to 8:30 PM')
+check('webinars page tagline is "Forge: Make Your Move, Shape Your Future" and appears nowhere else', webinarsPage.tagline === 'Forge: Make Your Move, Shape Your Future' && !/Forge: Make/.test(JSON.stringify({ homeCards, ppPage, hero, ppForm })))
+const wt = ppPage.judging.criteria
+check('judging weights sum to 100 and are 15/15/20/15/10/10/15', wt.reduce((a, c) => a + c.weight, 0) === 100 && wt.map((c) => c.weight).join('/') === '15/15/20/15/10/10/15')
+check('judging names the tie-break order and says the panel decision is final', /Feasibility, then Problem & Market, then Innovation/.test(JSON.stringify(ppPage.judging.notes)) && /decision is final/.test(JSON.stringify(ppPage.judging.notes)))
+check('FAQ has the V2 answers', ['join alone', 'need a prototype', 'need a video', 'submit a link', 'over 20 MB', 'When should we upload', 'owns the idea', 'confidential', 'certificates', 'judges the Grand Finale'].every((k) => new RegExp(k, 'i').test(JSON.stringify(ppPage.faq.items))))
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

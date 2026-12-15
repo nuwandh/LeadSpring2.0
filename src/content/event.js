@@ -98,7 +98,7 @@ export const homeCards = {
     },
     {
       title: 'Pitch Perfect',
-      text: 'From Ideas to Investment: a team competition for undergraduates.',
+      text: 'From Ideas to Impact: a pitching competition for undergraduates.',
       cta: { label: 'View Pitch Perfect', href: '/pitch-perfect' },
     },
     // Teaser only. Not clickable. Do not add a date, venue, time or activities here.
@@ -118,5 +118,6 @@ export const webinarsPage = {
   before: 'Webinar',
   gold: 'Series',
   after: '',
+  tagline: 'Forge: Make Your Move, Shape Your Future',
   intro: 'Three webinars for undergraduates from any campus. Registration for each one opens on its own link.',
 }

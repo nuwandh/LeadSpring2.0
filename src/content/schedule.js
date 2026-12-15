@@ -2,6 +2,7 @@
 //   n         number shown in the list
 //   name      title
 //   date      date line shown to visitors
+//   time      optional time line shown next to the date (leave out when not known)
 //   link      external registration link. Leave '' until it is ready.
 //   closesAt  ISO time (Sri Lanka, +05:30) when registration closes. null = not set yet.
 // Button: closesAt passed -> "Registration closed"; else no link -> "Opens soon"; else "Register".
@@ -18,9 +19,10 @@ export const schedule = [
     n: '02',
     name: 'Beyond Checkmate (From Idea to Enterprise)',
     description: 'Turning an idea into a viable business.',
-    date: '17 Dec 2026',
+    date: '21 Dec 2026',
+    time: '7:00 PM to 8:30 PM',
     link: '',
-    closesAt: '2026-12-17T19:00:00+05:30',
+    closesAt: '2026-12-21T19:00:00+05:30',
   },
   {
     n: '03',

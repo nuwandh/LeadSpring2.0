@@ -2,6 +2,7 @@ import { homeCards } from '../../content/event.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
 import Button from '../ui/Button.jsx'
+import AwarenessNote from '../ui/AwarenessNote.jsx'
 
 function Lock() {
   return (
@@ -47,6 +48,7 @@ export default function EventCards() {
             ),
           )}
         </div>
+        <AwarenessNote className="mt-6 md:mt-8" />
       </div>
     </section>
   )

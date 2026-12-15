@@ -25,7 +25,7 @@ export default function Schedule() {
               </h3>
               <p className="lg:col-span-4 font-body font-light text-base lg:text-[17px] leading-[1.7] text-body">{row.description}</p>
               <div className="lg:col-span-4 flex flex-col items-start lg:items-end gap-3 mt-2 lg:mt-0">
-                <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{row.date}</span>
+                <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{row.date}{row.time ? ` · ${row.time}` : ''}</span>
                 <WebinarAction webinar={row} />
               </div>
             </li>

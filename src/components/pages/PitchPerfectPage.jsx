@@ -1,13 +1,14 @@
 import { ppPage as c } from '../../content/pitchperfect.js'
 import SiteLayout from '../layout/SiteLayout.jsx'
 import Faq from '../sections/Faq.jsx'
-import { PpHero, PpTimeline, PpWho, PpSubmit, PpJudging, PpPrizes, PpCta, PpHelp } from '../pitchperfect/Sections.jsx'
+import { PpHero, PpAwareness, PpTimeline, PpWho, PpSubmit, PpJudging, PpPrizes, PpCta, PpHelp } from '../pitchperfect/Sections.jsx'
 
 // "/pitch-perfect": the competition details and FAQ. The form is on /pitch-perfect/register.
 export default function PitchPerfectPage() {
   return (
     <SiteLayout title={c.docTitle}>
       <PpHero />
+      <PpAwareness />
       <PpTimeline />
       <PpWho />
       <PpSubmit />

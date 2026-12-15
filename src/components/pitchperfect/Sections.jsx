@@ -5,6 +5,7 @@ import GridBackground from '../ui/GridBackground.jsx'
 import Button from '../ui/Button.jsx'
 import CallPill from '../ui/CallPill.jsx'
 import VenueLink from '../ui/VenueLink.jsx'
+import AwarenessNote from '../ui/AwarenessNote.jsx'
 
 const wrap = 'max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col relative z-10'
 const secPad = 'w-full py-16 lg:py-[140px] text-heading relative overflow-hidden'
@@ -56,6 +57,17 @@ export function PpHero() {
   )
 }
 
+// Small announcement between the hero and the key dates (text from src/content/awareness.js).
+export function PpAwareness() {
+  return (
+    <section aria-label="Announcement" className="w-full pb-10 lg:pb-14 bg-page/60 relative z-10">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
+        <AwarenessNote />
+      </div>
+    </section>
+  )
+}
+
 export function PpTimeline() {
   const s = c.timeline
   return (
@@ -90,7 +102,7 @@ export function PpWho() {
       <GridBackground bottom glow />
       <div className={wrap}>
         <div className="mb-10 lg:mb-16"><SectionHeading tag={s.tag} before={s.before} gold={s.gold} after={s.after} /></div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
           {s.items.map((it) => (
             <article key={it.title} data-reveal="card" className="rounded-2xl frosted-glass p-6 lg:p-8">
               <h3 className="font-headline font-medium text-2xl lg:text-3xl text-heading mb-3">{it.title}</h3>
@@ -154,7 +166,10 @@ export function PpJudging() {
           {s.criteria.map((k) => (
             <li key={k.name} data-reveal="row" className="rounded-xl border border-violet/15 bg-[#120E22]/65 px-5 py-4 lg:px-6 lg:py-5">
               <div className="flex items-baseline justify-between gap-4">
-                <span className="font-headline font-medium text-xl lg:text-2xl text-heading">{k.name}</span>
+                <span className="font-headline font-medium text-xl lg:text-2xl text-heading">
+                  {k.name}
+                  {k.note && <span className="block font-body font-light text-sm lg:text-base text-body mt-0.5">{k.note}</span>}
+                </span>
                 <span className="font-headline font-medium text-2xl lg:text-3xl text-gold shrink-0">
                   {k.weight}<span className="sr-only"> points</span>
                 </span>
@@ -163,6 +178,11 @@ export function PpJudging() {
                 <div className="h-full rounded-full bg-gradient-to-r from-[#9F7B34] to-[#F0DBA5]" style={{ width: `${(k.weight / max) * 100}%` }} />
               </div>
             </li>
+          ))}
+        </ul>
+        <ul className="mt-6 lg:mt-8 flex flex-col gap-2 max-w-4xl">
+          {s.notes.map((n) => (
+            <li key={n} data-reveal="rise" className="font-body text-base lg:text-[17px] leading-[1.7] text-body border-l-2 border-gold/60 pl-4">{n}</li>
           ))}
         </ul>
       </div>

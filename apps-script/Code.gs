@@ -40,8 +40,16 @@ var TEAMS_TAB = 'PP_Teams';
 var MEMBERS_TAB = 'PP_Members';
 var TEAM_HEADERS = [
   'Team ID', 'Created', 'Updated', 'Status', 'Team Name', 'Project Title', 'Member Count', 'Leader Email',
-  'Folder Link', 'Folder ID', 'Proposal File ID', 'Confirmation Email'
+  'Folder Link', 'Folder ID', 'Proposal File ID', 'Confirmation Email',
+  'Prototype Type', 'Prototype Details' // added last so the older columns never shift; old rows stay blank here
 ];
+// Headers added after launch. If an existing sheet lacks them, they are appended at the END (cols_ / setup).
+var ADDED_LATER = { 'Prototype Type': true, 'Prototype Details': true };
+var MAX_MEMBERS = 4;
+var PROTOTYPE_TYPES = [
+  'Website / Web app', 'Mobile app', 'Software system / platform', 'Hardware / IoT device',
+  'AI / ML model', 'Robotics / Embedded', 'Game', 'Other'
+]; // same list as src/lib/validation.js
 var MEMBER_HEADERS = ['Team ID', 'Member No', 'Name', 'University', 'WhatsApp', 'Email', 'Photo File ID'];
 
 var TZ = 'Asia/Colombo';
@@ -97,6 +105,7 @@ function ensureTab_(ss, name, headers) {
       var head = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
       var at = head.indexOf(OLD_PROPOSAL_HEADER);
       if (at >= 0 && head.indexOf('Proposal File ID') === -1) sheet.getRange(1, at + 1).setValue('Proposal File ID');
+      cols_(sheet, headers); // appends "Prototype Type" and "Prototype Details" at the end if they are missing
     }
     return;
   }
@@ -237,6 +246,8 @@ function prepareTeam_(v) {
   row[tc['Folder ID']] = folder.getId();
   row[tc['Proposal File ID']] = '';
   row[tc['Confirmation Email']] = '';
+  row[tc['Prototype Type']] = safeText_(v.prototypeType);
+  row[tc['Prototype Details']] = safeText_(v.prototypeOther); // text typed by the team: formula-safe
   if (rowNumber) teams.getRange(rowNumber, 1, 1, width).setValues([row]);
   else teams.appendRow(row);
 
@@ -267,14 +278,14 @@ function prepareTeam_(v) {
 
 function complete_(d) {
   var teamId = str_(d.teamId);
-  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !Array.isArray(d.files) || d.files.length < 2 || d.files.length > 6) return { ok: false, code: 'invalid' };
+  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !Array.isArray(d.files) || d.files.length < 2 || d.files.length > MAX_MEMBERS + 1) return { ok: false, code: 'invalid' };
   var want = [];
   for (var i = 0; i < d.files.length; i++) {
     var f = d.files[i];
     if (!f || typeof f !== 'object' || typeof f.role !== 'string' || typeof f.name !== 'string' || !isFinite(f.size) || Math.floor(f.size) !== f.size || f.size < 1) return { ok: false, code: 'invalid' };
     var okName = f.role === 'proposal'
       ? f.name === teamId + '_proposal.pdf'
-      : /^photo[1-5]$/.test(f.role) && new RegExp('^' + teamId + '_M' + f.role.charAt(5) + '_photo\\.(jpg|png)$').test(f.name);
+      : /^photo[1-4]$/.test(f.role) && new RegExp('^' + teamId + '_M' + f.role.charAt(5) + '_photo\\.(jpg|png)$').test(f.name);
     if (!okName) return { ok: false, code: 'invalid' };
     want.push({ role: f.role, name: f.name, size: f.size });
   }
@@ -365,7 +376,7 @@ function completeLocked_(teamId, want) {
           '',
           'Team ID: ' + teamId,
           '',
-          'Please keep this ID. Team and member details cannot be changed after submitting. To replace your proposal before the deadline, send the new PDF to the Program Co-Leads. If a member cannot attend for a valid reason, such as illness, contact the Program Co-Leads:',
+          'Please keep this ID. Team members and team details are locked after registering. To replace your proposal before the deadline, contact the Program Co-Leads. For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December:',
           CONTACT_LINES,
           '',
           'LeadSpring 2.0'
@@ -419,9 +430,18 @@ function validateStart_(d) {
   v.projectTitle = str_(d.projectTitle);
   v.proposalSize = Number(d.proposalSize);
   if (!ORIGIN_RE.test(v.origin)) return { ok: false };
+  // Prototype is mandatory: confirmed, a known type, and a 2-100 character description only for "Other".
+  if (d.prototype !== true) return { ok: false };
+  v.prototypeType = str_(d.prototypeType);
+  if (PROTOTYPE_TYPES.indexOf(v.prototypeType) === -1) return { ok: false };
+  v.prototypeOther = '';
+  if (v.prototypeType === 'Other') {
+    v.prototypeOther = str_(d.prototypeOther);
+    if (!okText_(v.prototypeOther, 2, 100)) return { ok: false };
+  }
   if (!okText_(v.teamName, 2, 100) || !okText_(v.projectTitle, 2, 100)) return { ok: false };
   if (!isFinite(v.proposalSize) || Math.floor(v.proposalSize) !== v.proposalSize || v.proposalSize < 1 || v.proposalSize > PROPOSAL_MAX) return { ok: false };
-  if (!Array.isArray(d.members) || d.members.length < 1 || d.members.length > 5) return { ok: false };
+  if (!Array.isArray(d.members) || d.members.length < 1 || d.members.length > MAX_MEMBERS) return { ok: false };
   for (var i = 0; i < d.members.length; i++) {
     var m = d.members[i];
     if (!m || typeof m !== 'object') return { ok: false };
@@ -489,6 +509,12 @@ function cols_(sheet, headers) {
     out[headers[i]] = head.indexOf(headers[i]);
     // Safety net: until setup() has renamed the old header, "ZIP File ID" counts as "Proposal File ID".
     if (out[headers[i]] === -1 && headers[i] === 'Proposal File ID') out[headers[i]] = head.indexOf(OLD_PROPOSAL_HEADER);
+    // Columns added after launch: add the header at the END of row 1 (nothing shifts) and use that column.
+    if (out[headers[i]] === -1 && ADDED_LATER[headers[i]]) {
+      head.push(headers[i]);
+      sheet.getRange(1, head.length).setValue(headers[i]);
+      out[headers[i]] = head.length - 1;
+    }
     if (out[headers[i]] === -1) return null;
   }
   return out;
