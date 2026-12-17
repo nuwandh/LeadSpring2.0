@@ -148,6 +148,7 @@ export function PpSubmit() {
               </li>
             ))}
           </ol>
+          {s.proposalNote && <p className="mt-6 max-w-4xl font-body font-light text-[15px] leading-[1.7] text-body">{s.proposalNote}</p>}
         </div>
       </div>
     </section>

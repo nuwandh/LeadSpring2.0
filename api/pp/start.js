@@ -56,8 +56,7 @@ export default async function handler(req, res) {
         teamName: clean.teamName,
         projectTitle: clean.projectTitle,
         proposalSize: clean.proposalSize,
-        prototype: true, // confirmed (the checkbox was validated above)
-        prototypeType: clean.prototypeType,
+        prototypeType: clean.prototypeType, // optional; "No prototype yet" by default
         prototypeOther: clean.prototypeOther, // empty unless the type is "Other"
         members: clean.members,
       })

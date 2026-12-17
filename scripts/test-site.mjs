@@ -13,7 +13,7 @@ import { webinarStatus } from '../src/lib/webinar.js'
 import { awareness } from '../src/content/awareness.js'
 import { faq } from '../src/content/faq.js'
 import { DEFAULT_DEADLINE } from '../api/_lib/pp.js'
-import { LIMITS, PROTOTYPE_TYPES, PROTOTYPE_OTHER } from '../src/lib/validation.js'
+import { LIMITS, PROTOTYPE_TYPES, PROTOTYPE_OTHER, PROTOTYPE_NONE } from '../src/lib/validation.js'
 import { webinarsPage } from '../src/content/event.js'
 
 let pass = 0
@@ -157,9 +157,14 @@ const ppAll = JSON.stringify({ ppPage, ppForm, registrationRules })
 const formSrc = read('src/components/registration/PitchPerfectForm.jsx')
 check('team size is 1 to 4 (validation, form text, Apps Script)', LIMITS.maxMembers === 4 && /MAX_MEMBERS = 4/.test(read('apps-script/Code.gs')) && /1 to 4/.test(ppAll) && !/1 to 5|up to four teammates|6 to 9/i.test(ppAll + formSrc))
 check('tagline is "From Ideas to Impact" and the old one is gone', /From Ideas to Impact/.test(JSON.stringify({ event, homeCards, ppPage })) && !/Investment/i.test(ppAll + JSON.stringify({ event, homeCards })))
-check('prototype list has the 8 agreed options, "Other" last', PROTOTYPE_TYPES.length === 8 && PROTOTYPE_TYPES[7] === PROTOTYPE_OTHER && PROTOTYPE_OTHER === 'Other')
-check('Apps Script has the same 8 prototype options', PROTOTYPE_TYPES.every((t) => read('apps-script/Code.gs').includes(`'${t}'`)))
-check('form has the prototype checkbox, type drop-down and Other text', /fieldId\('prototype'\)/.test(formSrc) && /fieldId\('prototypeType'\)/.test(formSrc) && /fieldId\('prototypeOther'\)/.test(formSrc) && /type="checkbox"/.test(formSrc))
+check('prototype list has the 9 agreed choices: "No prototype yet" first, "Other" last', PROTOTYPE_TYPES.length === 9 && PROTOTYPE_TYPES[0] === PROTOTYPE_NONE && PROTOTYPE_NONE === 'No prototype yet (business proposal only)' && PROTOTYPE_TYPES[8] === PROTOTYPE_OTHER && PROTOTYPE_OTHER === 'Other')
+check('Apps Script has the same prototype choices', PROTOTYPE_TYPES.filter((t) => t !== PROTOTYPE_NONE).every((t) => read('apps-script/Code.gs').includes(`'${t}'`)) && read('apps-script/Code.gs').includes(`var PROTOTYPE_NONE = '${PROTOTYPE_NONE}'`))
+check('form: prototype type drop-down (default "No prototype yet") and Other text; NO prototype checkbox', /fieldId\('prototypeType'\)/.test(formSrc) && /fieldId\('prototypeOther'\)/.test(formSrc) && /useState\(PROTOTYPE_NONE\)/.test(formSrc) && !/fieldId\('prototype'\)/.test(formSrc) && !/setPrototype\(/.test(formSrc))
+check('a prototype is not required anywhere (wording, form, API, Apps Script)', !/mandatory|strictly|must have a (working )?prototype|working prototype or MVP \(|Please confirm that your team has/i.test(ppAll + formSrc + read('src/lib/validation.js') + read('api/pp/start.js') + read('apps-script/Code.gs')) && !/prototype: true|d\.prototype !== true/.test(read('api/pp/start.js') + read('apps-script/Code.gs')))
+check('eligibility says a business proposal is enough and a prototype is encouraged', /business proposal is enough/.test(JSON.stringify(ppPage.who)) && /highly encouraged/.test(JSON.stringify(ppPage.who)) && /registered commercial entities/.test(ppPage.who.notEligible) && /revenue-generating/.test(ppPage.who.notEligible))
+check('FAQ "Do we need a prototype?" has the agreed answer', ppPage.faq.items.some((i) => i.q === 'Do we need a prototype?' && i.a === 'No. A strong business proposal is enough to take part. A working prototype or MVP is highly encouraged if you have one, and you can show it in Section 3 of your proposal.'))
+check('proposal Section 3 keeps its name and says prototype evidence is optional', ppPage.submit.proposal[2] === 'Solution, Prototype & Value Proposition' && /encouraged where available, and optional/.test(ppPage.submit.proposalNote))
+check('judging gives no bonus or advantage for a prototype', !/bonus|extra marks|advantage|extra points/i.test(JSON.stringify(ppPage.judging)))
 check('API forwards the prototype fields', /prototypeType/.test(read('api/pp/start.js')) && /prototypeOther/.test(read('api/pp/start.js')))
 check('new sheet columns are appended at the END of the header list', /'Prototype Type', 'Prototype Details'[^\n]*\n\]/.test(read('apps-script/Code.gs')))
 check('proposal: 12 to 15 pages, A4, English, 20 MB, 6 sections', /12 to 15/.test(ppAll) && /A4/.test(ppAll) && /English/.test(ppAll) && /20 MB/.test(ppAll) && ppPage.submit.proposal.length === 6)

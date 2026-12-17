@@ -11,7 +11,7 @@
 import http from 'node:http'
 import { existsSync } from 'node:fs'
 import { signToken } from '../api/_lib/pp.js'
-import { validateStart, LIMITS, PROTOTYPE_TYPES } from '../src/lib/validation.js'
+import { validateStart, LIMITS, PROTOTYPE_TYPES, PROTOTYPE_NONE } from '../src/lib/validation.js'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 
@@ -92,7 +92,6 @@ const valid = (over = {}) => ({
   teamName: `Test Team ${stamp}`,
   projectTitle: 'Test Project',
   consent: true,
-  prototype: true,
   prototypeType: 'Mobile app',
   proposal: { name: 'proposal.pdf', size: 20000 },
   members: [member(0)],
@@ -112,26 +111,28 @@ const is = (r, status, code) => r.status === status && (code === undefined || (r
 const show = (r) => `(got ${r.status} ${JSON.stringify(r.json)})`
 
 console.log('\nProposal rules (validation only, nothing is sent anywhere)')
-const vp = (proposal) => validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, prototype: true, prototypeType: 'Mobile app', proposal, members: [{ name: 'Test One', university: 'Uni', whatsapp: '0712345678', email: 'a@b.lk', photo: { type: 'image/png', size: 100 } }] })
+const vp = (proposal) => validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, prototypeType: 'Mobile app', proposal, members: [{ name: 'Test One', university: 'Uni', whatsapp: '0712345678', email: 'a@b.lk', photo: { type: 'image/png', size: 100 } }] })
 check('limit is 20 MB', LIMITS.proposalBytes === 20 * 1024 * 1024)
 check('a PDF of exactly 20 MB is accepted', !vp({ name: 'p.pdf', size: 20 * 1024 * 1024 }).errors.proposal)
 check('an upper-case .PDF name is accepted', !vp({ name: 'P.PDF', size: 1000 }).errors.proposal)
 check('a PDF of 20 MB + 1 byte is refused', !!vp({ name: 'p.pdf', size: 20 * 1024 * 1024 + 1 }).errors.proposal)
 check('an empty PDF (0 bytes) is refused', !!vp({ name: 'p.pdf', size: 0 }).errors.proposal)
 check('.zip, .docx, .mp4, no extension, .pdf.exe, no file are refused', ['p.zip', 'p.docx', 'p.mp4', 'p', 'p.pdf.exe'].every((n) => !!vp({ name: n, size: 1000 }).errors.proposal) && !!vp(undefined).errors.proposal && !!vp(null).errors.proposal)
-check('a request that still sends the old "zip" field is refused', !!validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, prototype: true, prototypeType: 'Mobile app', zip: { name: 'a.zip', size: 10 }, members: [] }).errors.proposal)
+check('a request that still sends the old "zip" field is refused', !!validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, prototypeType: 'Mobile app', zip: { name: 'a.zip', size: 10 }, members: [] }).errors.proposal)
 
 console.log('\nPrototype and team size rules (validation only)')
-const vf = (over) => validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, prototype: true, prototypeType: 'Mobile app', proposal: { name: 'p.pdf', size: 1000 }, members: [{ name: 'Test One', university: 'Uni', whatsapp: '0712345678', email: 'a@b.lk', photo: { type: 'image/png', size: 100 } }], ...over })
+const vf = (over) => validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, prototypeType: 'Mobile app', proposal: { name: 'p.pdf', size: 1000 }, members: [{ name: 'Test One', university: 'Uni', whatsapp: '0712345678', email: 'a@b.lk', photo: { type: 'image/png', size: 100 } }], ...over })
 const mem = (i) => ({ name: 'Test ' + i, university: 'Uni', whatsapp: '0712345678', email: `a${i}@b.lk`, photo: { type: 'image/png', size: 100 } })
 check('team size limit is 4', LIMITS.maxMembers === 4)
 check('4 members are accepted', Object.keys(vf({ members: [1, 2, 3, 4].map(mem) }).errors).length === 0)
 check('5 members are refused', !!vf({ members: [1, 2, 3, 4, 5].map(mem) }).errors.members)
-check('the 8 prototype types are the agreed list', JSON.stringify(PROTOTYPE_TYPES) === JSON.stringify(['Website / Web app', 'Mobile app', 'Software system / platform', 'Hardware / IoT device', 'AI / ML model', 'Robotics / Embedded', 'Game', 'Other']))
+check('the 9 prototype choices are the agreed list ("No prototype yet" first)', PROTOTYPE_NONE === 'No prototype yet (business proposal only)' && JSON.stringify(PROTOTYPE_TYPES) === JSON.stringify([PROTOTYPE_NONE, 'Website / Web app', 'Mobile app', 'Software system / platform', 'Hardware / IoT device', 'AI / ML model', 'Robotics / Embedded', 'Game', 'Other']))
 check('every listed type is accepted (Other needs text)', PROTOTYPE_TYPES.every((t) => Object.keys(vf(t === 'Other' ? { prototypeType: t, prototypeOther: 'Smart garden' } : { prototypeType: t }).errors).length === 0))
 check('text for "Other" is ignored for every other type (even if invalid)', PROTOTYPE_TYPES.filter((t) => t !== 'Other').every((t) => { const r = vf({ prototypeType: t, prototypeOther: 'x' }); return !r.errors.prototypeOther && r.clean.prototypeOther === '' }))
 check('"Other" text is trimmed and kept; 2 and 100 characters are accepted', vf({ prototypeType: 'Other', prototypeOther: '  Smart garden  ' }).clean.prototypeOther === 'Smart garden' && !vf({ prototypeType: 'Other', prototypeOther: 'ab' }).errors.prototypeOther && !vf({ prototypeType: 'Other', prototypeOther: 'a'.repeat(100) }).errors.prototypeOther)
-check('prototype must be exactly true (false, "true", 1, missing are refused)', [false, 'true', 1, undefined, null].every((v) => !!vf({ prototype: v }).errors.prototype))
+check('prototype is OPTIONAL: no prototype fields at all registers as "No prototype yet"', (() => { const r = validateStart({ teamName: 'Team', projectTitle: 'Project', consent: true, proposal: { name: 'p.pdf', size: 1000 }, members: [mem(1)] }); return Object.keys(r.errors).length === 0 && r.clean.prototypeType === PROTOTYPE_NONE && r.clean.prototypeOther === '' })())
+check('an empty prototype type counts as "No prototype yet"; the old "prototype" flag is ignored', [vf({ prototypeType: '' }), vf({ prototypeType: undefined }), vf({ prototypeType: PROTOTYPE_NONE, prototype: false })].every((r) => Object.keys(r.errors).length === 0 && r.clean.prototypeType === PROTOTYPE_NONE))
+check('an unknown prototype type is refused', !!vf({ prototypeType: 'Time machine' }).errors.prototypeType && !!vf({ prototypeType: 5 }).errors.prototypeType)
 check('a control character in the "Other" text is refused', !!vf({ prototypeType: 'Other', prototypeOther: 'bad\u0007text' }).errors.prototypeOther)
 
 console.log('\nRefusals (nothing may reach Apps Script)')
@@ -168,12 +169,6 @@ r = await post('/api/pp/start', valid({ members: [0, 1, 2, 3, 4].map((i) => memb
 check('5 members is refused (the limit is 4)', is(r, 400, 'invalid') && r.json.fields.members, show(r))
 r = await post('/api/pp/start', valid({ members: [0, 1, 2, 3, 4, 5].map((i) => member(i)) }))
 check('6 members is refused', is(r, 400, 'invalid') && r.json.fields.members, show(r))
-r = await post('/api/pp/start', valid({ prototype: false }))
-check('prototype checkbox not ticked is refused', is(r, 400, 'invalid') && r.json.fields.prototype, show(r))
-r = await post('/api/pp/start', valid({ prototype: undefined }))
-check('prototype missing is refused', is(r, 400, 'invalid') && r.json.fields.prototype, show(r))
-r = await post('/api/pp/start', valid({ prototypeType: '' }))
-check('prototype type missing is refused', is(r, 400, 'invalid') && r.json.fields.prototypeType, show(r))
 r = await post('/api/pp/start', valid({ prototypeType: 'Time machine' }))
 check('prototype type not in the list is refused', is(r, 400, 'invalid') && r.json.fields.prototypeType, show(r))
 r = await post('/api/pp/start', valid({ prototypeType: 'Other', prototypeOther: '' }))

@@ -56,10 +56,10 @@ export const ppPage = {
     items: [
       { title: 'Undergraduates', text: 'Open to undergraduates of any university in Sri Lanka.' },
       { title: 'Teams of 1 to 4', text: 'Join alone or with up to three teammates.' },
-      { title: 'Early-stage ideas', text: 'Ideas must be early-stage and pre-commercial.' },
-      { title: 'A working prototype or MVP', text: 'Mandatory. Document it in Section 3 of your proposal.' },
+      { title: 'Early-stage, pre-commercial concepts', text: 'Only early-stage, pre-commercial student concepts are eligible. A business proposal is enough.' },
+      { title: 'Prototype or MVP: encouraged', text: 'A working prototype or MVP is highly encouraged where possible. It is optional.' },
     ],
-    notEligible: 'Not eligible: existing startups, registered companies and revenue-earning businesses.',
+    notEligible: 'Not eligible: existing startups, registered commercial entities and already-operating, revenue-generating businesses.',
   },
 
   submit: {
@@ -73,6 +73,7 @@ export const ppPage = {
     ],
     rules: ['English only.', 'No external links.'],
     proposalTitle: 'The proposal covers',
+    proposalNote: 'In Section 3, prototype or MVP evidence is encouraged where available, and optional.',
     proposal: [
       'Cover Page & Executive Summary',
       'Problem Statement',
@@ -126,7 +127,7 @@ export const ppPage = {
     after: '',
     items: [
       { q: 'Can I join alone?', a: 'Yes. Teams have 1 to 4 members.' },
-      { q: 'Do we need a prototype?', a: 'Yes. A working prototype or MVP is mandatory. Document it in Section 3 of your proposal (Solution, Prototype & Value Proposition).' },
+      { q: 'Do we need a prototype?', a: 'No. A strong business proposal is enough to take part. A working prototype or MVP is highly encouraged if you have one, and you can show it in Section 3 of your proposal.' },
       { q: 'Do we need a video?', a: 'No. No video is needed. Pitch Perfect is a pitching competition, and Round 01 is a written PDF proposal.' },
       { q: 'How long should the proposal be?', a: 'A PDF of 12 to 15 pages, A4 size, in English.' },
       { q: 'Can I submit a link to my proposal?', a: 'No. Submit only your PDF proposal, uploaded through the registration form. No external links.' },
@@ -169,7 +170,7 @@ export const ppPage = {
     beforeTitle: 'Before you start',
     before_items: [
       'Teams have 1 to 4 members. Member 1 is the team leader.',
-      'Your team needs a working prototype or MVP (mandatory).',
+      'A business proposal is enough. A working prototype or MVP is highly encouraged where possible, but optional.',
       'Each member needs a professional photo (JPG or PNG, up to 5 MB).',
       'One PDF proposal, up to 20 MB.',
       'Keep this page open until you see your team ID, then take a screenshot of it.',
@@ -217,10 +218,9 @@ export const ppForm = {
   photo: { label: 'Professional photo', hint: 'JPG or PNG, up to 5 MB.' },
   addMember: 'Add a team member',
   removeMember: 'Remove',
-  prototypeHeading: 'Your prototype',
-  prototypeType: { label: 'Prototype type', placeholder: 'Select the type of your prototype', other: 'Other', error: 'Please choose the prototype type.' },
+  prototypeHeading: 'Your prototype (optional)',
+  prototypeType: { label: 'Prototype type (optional)', hint: 'Leave as “No prototype yet” if you only have a business proposal. A prototype or MVP is encouraged, not required.', other: 'Other' },
   prototypeOther: { label: 'Describe your prototype type', placeholder: 'For example: wearable health device', hint: '2 to 100 characters.' },
-  prototype: { label: 'Our team has a working prototype or MVP.', error: 'Please confirm that your team has a working prototype or MVP.' },
   filesHeading: 'Your submission',
   proposal: { label: 'Proposal (PDF)', hint: 'One PDF file, up to 20 MB.', bad: 'This does not look like a PDF file. Please save your proposal as a PDF again and choose it.' },
   choose: 'Choose file',

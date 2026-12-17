@@ -46,10 +46,12 @@ var TEAM_HEADERS = [
 // Headers added after launch. If an existing sheet lacks them, they are appended at the END (cols_ / setup).
 var ADDED_LATER = { 'Prototype Type': true, 'Prototype Details': true };
 var MAX_MEMBERS = 4;
+var PROTOTYPE_NONE = 'No prototype yet (business proposal only)';
 var PROTOTYPE_TYPES = [
+  PROTOTYPE_NONE,
   'Website / Web app', 'Mobile app', 'Software system / platform', 'Hardware / IoT device',
   'AI / ML model', 'Robotics / Embedded', 'Game', 'Other'
-]; // same list as src/lib/validation.js
+]; // same list as src/lib/validation.js (a prototype is OPTIONAL)
 var MEMBER_HEADERS = ['Team ID', 'Member No', 'Name', 'University', 'WhatsApp', 'Email', 'Photo File ID'];
 
 var TZ = 'Asia/Colombo';
@@ -430,9 +432,10 @@ function validateStart_(d) {
   v.projectTitle = str_(d.projectTitle);
   v.proposalSize = Number(d.proposalSize);
   if (!ORIGIN_RE.test(v.origin)) return { ok: false };
-  // Prototype is mandatory: confirmed, a known type, and a 2-100 character description only for "Other".
-  if (d.prototype !== true) return { ok: false };
-  v.prototypeType = str_(d.prototypeType);
+  // Prototype is OPTIONAL. Missing or empty = "No prototype yet". "Other" needs a 2-100 character description;
+  // for every other choice the description is ignored.
+  if (d.prototypeType !== undefined && d.prototypeType !== null && typeof d.prototypeType !== 'string') return { ok: false };
+  v.prototypeType = str_(d.prototypeType) || PROTOTYPE_NONE;
   if (PROTOTYPE_TYPES.indexOf(v.prototypeType) === -1) return { ok: false };
   v.prototypeOther = '';
   if (v.prototypeType === 'Other') {

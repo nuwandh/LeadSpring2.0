@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { universities, OTHER_UNIVERSITY, universityText as ut } from '../../content/universities.js'
 import { ppForm as t, ppPage, submissionsCloseAt, registrationRules } from '../../content/pitchperfect.js'
-import { LIMITS, validateStart, PROTOTYPE_TYPES, PROTOTYPE_OTHER } from '../../lib/validation.js'
+import { LIMITS, validateStart, PROTOTYPE_TYPES, PROTOTYPE_OTHER, PROTOTYPE_NONE } from '../../lib/validation.js'
 import { turnstileSiteKey } from '../../lib/turnstile.js'
 import { startRequest, completeRequest, putFile, detectPhotoType, looksLikePdf, formatBytes, formatEta } from '../../lib/ppRegister.js'
 import TurnstileWidget from './TurnstileWidget.jsx'
@@ -39,8 +39,7 @@ export default function PitchPerfectForm() {
   const [members, setMembers] = useState(() => [newMember()])
   const [proposal, setProposal] = useState(null) // { file, ok }
   const [consent, setConsent] = useState(false)
-  const [prototype, setPrototype] = useState(false) // "we have a working prototype or MVP"
-  const [prototypeType, setPrototypeType] = useState('')
+  const [prototypeType, setPrototypeType] = useState(PROTOTYPE_NONE) // optional; "No prototype yet" is the default
   const [prototypeOther, setPrototypeOther] = useState('')
   const [honey, setHoney] = useState('')
   const [touched, setTouched] = useState({})
@@ -94,7 +93,6 @@ export default function PitchPerfectForm() {
       teamName,
       projectTitle,
       consent,
-      prototype,
       prototypeType,
       prototypeOther,
       proposal: proposal ? { name: proposal.file.name, size: proposal.file.size } : null,
@@ -106,11 +104,11 @@ export default function PitchPerfectForm() {
         photo: m.photo ? { type: m.photoType, size: m.photo.size } : null,
       })),
     }),
-    [teamName, projectTitle, consent, prototype, prototypeType, prototypeOther, proposal, members],
+    [teamName, projectTitle, consent, prototypeType, prototypeOther, proposal, members],
   )
   const rule = useMemo(() => validateStart(payload).errors, [payload])
   const keys = useMemo(
-    () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'proposal', 'prototypeType', 'prototypeOther', 'prototype', 'consent'],
+    () => ['teamName', 'projectTitle', ...members.flatMap((_, i) => MEMBER_FIELDS.map((f) => `members.${i}.${f}`)), 'proposal', 'prototypeType', 'prototypeOther', 'consent'],
     [members],
   )
   const problem = (key) => {
@@ -488,7 +486,7 @@ export default function PitchPerfectForm() {
       <fieldset className="flex flex-col gap-5 min-w-0">
         <legend className="font-headline font-medium text-2xl text-heading mb-1">{t.prototypeHeading}</legend>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field id={fieldId('prototypeType')} label={t.prototypeType.label} error={errFor('prototypeType')}>
+          <Field id={fieldId('prototypeType')} label={t.prototypeType.label} error={errFor('prototypeType')} hint={t.prototypeType.hint}>
             <select
               id={fieldId('prototypeType')}
               name="prototypeType"
@@ -500,12 +498,10 @@ export default function PitchPerfectForm() {
                 clearServer('prototypeOther')
               }}
               onBlur={() => touch('prototypeType')}
-              aria-required="true"
               aria-invalid={errFor('prototypeType') ? 'true' : undefined}
               aria-describedby={errFor('prototypeType') ? `${fieldId('prototypeType')}-err` : undefined}
-              className={`${inputCls} ${errFor('prototypeType') ? 'border-[#ff9b9b]/70' : 'border-violet/25'} ${prototypeType === '' ? 'text-body/60' : ''}`}
+              className={`${inputCls} ${errFor('prototypeType') ? 'border-[#ff9b9b]/70' : 'border-violet/25'}`}
             >
-              <option value="">{t.prototypeType.placeholder}</option>
               {PROTOTYPE_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </Field>
@@ -530,27 +526,6 @@ export default function PitchPerfectForm() {
           )}
         </div>
       </fieldset>
-
-      <div className="flex flex-col gap-2">
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            id={fieldId('prototype')}
-            type="checkbox"
-            checked={prototype}
-            onChange={(e) => {
-              setPrototype(e.target.checked)
-              touch('prototype')
-              clearServer('prototype')
-            }}
-            aria-required="true"
-            aria-invalid={errFor('prototype') ? 'true' : undefined}
-            aria-describedby={errFor('prototype') ? `${fieldId('prototype')}-err` : undefined}
-            className="mt-1 h-5 w-5 shrink-0 accent-[#7B5CFA]"
-          />
-          <span className="font-body text-[15px] leading-[1.6] text-heading">{t.prototype.label}</span>
-        </label>
-        {errFor('prototype') && <p id={`${fieldId('prototype')}-err`} className="font-body text-sm text-[#ff9b9b]">{errFor('prototype')}</p>}
-      </div>
 
       <div className="flex flex-col gap-2">
         <label className="flex items-start gap-3 cursor-pointer">

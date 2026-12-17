@@ -7,8 +7,10 @@ export const LIMITS = {
   maxMembers: 4,
 }
 export const PHOTO_TYPES = ['image/jpeg', 'image/png']
-// Prototype type choices. Keep the same list in apps-script/Code.gs.
+// Prototype type choices (OPTIONAL: a business proposal alone is enough). Keep the same list in apps-script/Code.gs.
+export const PROTOTYPE_NONE = 'No prototype yet (business proposal only)'
 export const PROTOTYPE_TYPES = [
+  PROTOTYPE_NONE,
   'Website / Web app',
   'Mobile app',
   'Software system / platform',
@@ -74,14 +76,14 @@ const str = (x) => (typeof x === 'string' ? x.trim() : '')
 
 /**
  * Validates a registration start request.
- * Input:  { teamName, projectTitle, consent, prototype:true, prototypeType, prototypeOther, proposal:{name,size}, members:[{name,university,whatsapp,email,photo:{type,size}}] }
+ * Input:  { teamName, projectTitle, consent, prototypeType (optional), prototypeOther (only for "Other"), proposal:{name,size}, members:[{name,university,whatsapp,email,photo:{type,size}}] }
  * Output: { errors, clean }. errors is { fieldKey: message } (keys like "members.0.email"); clean is only used when errors is empty.
  * clean:  { teamName, projectTitle, proposalSize, prototypeType, prototypeOther, members:[{name,university,whatsapp,email,photoType,photoSize}] }
  */
 export function validateStart(p) {
   const errors = {}
   const src = p && typeof p === 'object' ? p : {}
-  const clean = { teamName: str(src.teamName), projectTitle: str(src.projectTitle), proposalSize: 0, prototypeType: '', prototypeOther: '', members: [] }
+  const clean = { teamName: str(src.teamName), projectTitle: str(src.projectTitle), proposalSize: 0, prototypeType: PROTOTYPE_NONE, prototypeOther: '', members: [] }
 
   const t = lenCheck(clean.teamName, 2, 100, 'your team name')
   if (t) errors.teamName = t
@@ -89,10 +91,11 @@ export function validateStart(p) {
   if (pt) errors.projectTitle = pt
   if (src.consent !== true) errors.consent = 'Please agree to continue.'
 
-  // Prototype: mandatory. One checkbox, one type, and a description only when the type is "Other".
-  if (src.prototype !== true) errors.prototype = 'Please confirm that your team has a working prototype or MVP.'
-  const ptype = typeof src.prototypeType === 'string' ? src.prototypeType : ''
-  if (!PROTOTYPE_TYPES.includes(ptype)) errors.prototypeType = 'Please choose the prototype type.'
+  // Prototype: OPTIONAL. Missing or empty = "No prototype yet". "Other" needs a 2-100 character description;
+  // for every other choice the description is ignored. An unknown choice is refused.
+  const missing = src.prototypeType === undefined || src.prototypeType === null || src.prototypeType === ''
+  const ptype = missing ? PROTOTYPE_NONE : src.prototypeType // a non-text value is not in the list, so it is refused below
+  if (!PROTOTYPE_TYPES.includes(ptype)) errors.prototypeType = 'Please choose one of the listed prototype types.'
   else {
     clean.prototypeType = ptype
     if (ptype === PROTOTYPE_OTHER) {
