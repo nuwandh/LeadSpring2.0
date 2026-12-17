@@ -9,7 +9,7 @@ const BOOKLET_ON = false
 // false = CLOSED for now: /pitch-perfect/register shows "Registration opens soon" (no form) and every register
 //         button reads "Registration opens soon" and cannot be clicked. The form code is kept.
 // Change it, rebuild and redeploy to switch. The server (api/pp/start) does not read this switch (it uses PP_DEADLINE).
-export const registrationOpen = false
+export const registrationOpen = true
 export const registrationSoonLabel = 'Registration opens soon'
 
 // The four registration rules. One list, shown on the register page, in the consent box and on the success screen.
