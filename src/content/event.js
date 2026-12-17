@@ -1,4 +1,9 @@
 // All editable site text lives in src/content. Unknown facts = "To be announced".
+import { registrationOpen, registrationSoonLabel } from './pitchperfect.js'
+
+// When registration is closed (registrationOpen = false in pitchperfect.js) every register button shows
+// "Registration opens soon" and is not clickable.
+const registerLabel = registrationOpen ? 'Register for Pitch Perfect' : registrationSoonLabel
 export const TBA = 'To be announced'
 
 export const event = {
@@ -27,7 +32,7 @@ export const nav = [
   { label: 'FAQ', href: '/#faq' },
   { label: 'Contact', href: '/#contact' },
 ]
-export const navCta = { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' }
+export const navCta = { label: registerLabel, href: '/pitch-perfect/register', disabled: !registrationOpen }
 
 export const hero = {
   badge: 'LEAD SPRING 2.0',
@@ -35,7 +40,7 @@ export const hero = {
   titleGold: 'Next',
   titleAfter: 'Wave',
   subtext: 'A premier leadership summit empowering undergraduates from any campus to make their defining move.',
-  primaryCta: { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' },
+  primaryCta: { label: registerLabel, href: '/pitch-perfect/register', disabled: !registrationOpen },
   secondaryCta: { label: 'View webinars', href: '/webinars' },
   imageAlt: 'Black chess knight piece with gold accents',
 }
@@ -78,7 +83,7 @@ export const footer = {
     { label: 'About', href: '/#about' },
     { label: 'Webinar Series', href: '/webinars' },
     { label: 'Pitch Perfect', href: '/pitch-perfect' },
-    { label: 'Register', href: '/pitch-perfect/register' },
+    ...(registrationOpen ? [{ label: 'Register', href: '/pitch-perfect/register' }] : []), // hidden while closed
     { label: 'FAQ', href: '/#faq' },
     { label: 'Contact', href: '/#contact' },
   ],

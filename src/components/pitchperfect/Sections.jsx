@@ -47,7 +47,7 @@ export function PpHero() {
           <VenueLink />
         </div>
         <div style={style('32px', '1s', '0.7s')} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
-          <Button href={c.registerCta.href}>{c.registerCta.label}</Button>
+          <Button href={c.registerCta.href} disabled={c.registerCta.disabled}>{c.registerCta.label}</Button>
           {c.booklet.show && (
             <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
           )}
@@ -228,7 +228,7 @@ export function PpCta() {
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col items-center relative z-10">
         <div className="mb-8 lg:mb-10"><SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} sub={s.note} /></div>
         <div data-reveal="rise" className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
-          <Button href={c.registerCta.href}>{c.registerCta.label}</Button>
+          <Button href={c.registerCta.href} disabled={c.registerCta.disabled}>{c.registerCta.label}</Button>
           {c.booklet.show && (
             <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
           )}

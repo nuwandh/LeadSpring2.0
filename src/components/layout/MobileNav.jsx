@@ -41,7 +41,7 @@ export default function MobileNav({ open, links, cta, onClose }) {
           ),
         )}
         <li className="pt-5 pb-2">
-          <Button href={cta.href} variant="small" onClick={onClose} className="w-full">{cta.label}</Button>
+          <Button href={cta.href} variant="small" disabled={cta.disabled} onClick={onClose} className="w-full">{cta.label}</Button>
         </li>
       </ul>
     </nav>

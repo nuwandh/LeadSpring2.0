@@ -4,6 +4,14 @@
 // ---- /pitch-perfect page ----
 const BOOKLET_ON = false
 
+// Master switch (kept at the top because the register buttons below depend on it).
+// true  = the registration form is shown and every "Register for Pitch Perfect" button is a link.
+// false = CLOSED for now: /pitch-perfect/register shows "Registration opens soon" (no form) and every register
+//         button reads "Registration opens soon" and cannot be clicked. The form code is kept.
+// Change it, rebuild and redeploy to switch. The server (api/pp/start) does not read this switch (it uses PP_DEADLINE).
+export const registrationOpen = false
+export const registrationSoonLabel = 'Registration opens soon'
+
 // The four registration rules. One list, shown on the register page, in the consent box and on the success screen.
 export const registrationRules = [
   'Each team can register only once.',
@@ -17,7 +25,7 @@ export const ppPage = {
   // The booklet is HIDDEN for now (BOOKLET_ON = false): no button or link on any page.
   // To show it again: put the PDF at public/PitchPerfect_Round01_Booklet.pdf, set BOOKLET_ON = true, rebuild.
   // (It also needs the file to exist when the site is built, checked by vite.config.js.)
-  registerCta: { label: 'Register for Pitch Perfect', href: '/pitch-perfect/register' },
+  registerCta: { label: registrationOpen ? 'Register for Pitch Perfect' : registrationSoonLabel, href: '/pitch-perfect/register', disabled: !registrationOpen },
   booklet: {
     show: BOOKLET_ON && typeof __BOOKLET_EXISTS__ !== 'undefined' && __BOOKLET_EXISTS__ === true,
     label: 'Download booklet (PDF)',
@@ -195,10 +203,6 @@ export const ppPage = {
 }
 
 // ---- Registration form (Phase 5) ----
-// Master switch. true = the registration form is shown (opened 14 Dec 2026, if this build is deployed).
-// Set to false and redeploy to hide the form: the page then shows "Registration opens soon".
-export const registrationOpen = true
-
 // Browser-side deadline, only used to hide the form and show "Submissions are closed".
 // The server (PP_DEADLINE on Vercel) is the real check. Keep both the same.
 export const submissionsCloseAt = '2026-12-27T23:59:59+05:30'

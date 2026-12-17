@@ -136,7 +136,7 @@ export default function Header() {
         </nav>
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <div className="hidden lg:block">
-            <Button href={navCta.href} variant="small" aria-current={here() === navCta.href ? 'page' : undefined}>
+            <Button href={navCta.href} variant="small" disabled={navCta.disabled} aria-current={here() === navCta.href ? 'page' : undefined}>
               {navCta.label}
             </Button>
           </div>

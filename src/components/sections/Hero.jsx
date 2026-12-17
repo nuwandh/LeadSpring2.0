@@ -40,7 +40,7 @@ export default function Hero() {
             {hero.subtext}
           </p>
           <div style={{ '--hy': '32px', '--hd': '1s', '--hdelay': '0.75s' }} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
-            <Button href={hero.primaryCta.href}>{hero.primaryCta.label}</Button>
+            <Button href={hero.primaryCta.href} disabled={hero.primaryCta.disabled}>{hero.primaryCta.label}</Button>
             <Button href={hero.secondaryCta.href} variant="ghost">{hero.secondaryCta.label}</Button>
           </div>
         </div>
