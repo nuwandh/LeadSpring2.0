@@ -17,7 +17,7 @@ export const registrationSoonLabel = 'Registration opens soon'
 //         on /pitch-perfect is hidden.
 // true  = the proposal page works (team ID + secret code + PDF) and the button is shown on /pitch-perfect.
 // Change it, rebuild and redeploy to switch. The server decides for real with PP_DEADLINE (it refuses uploads after it).
-export const proposalPortalOpen = false
+export const proposalPortalOpen = true
 
 // The four registration rules. One list, shown on the register page, in the consent box and on the success screen.
 export const registrationRules = [
