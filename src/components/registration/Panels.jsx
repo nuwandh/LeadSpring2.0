@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ppForm as t, ppPage, registrationRules } from '../../content/pitchperfect.js'
+import { ppForm as t, ppPage } from '../../content/pitchperfect.js'
 import { contacts } from '../../content/contacts.js'
 import CallPill from '../ui/CallPill.jsx'
 import { copyText, formatBytes } from '../../lib/ppRegister.js'
@@ -63,61 +63,92 @@ export function FailPanel({ title, message, actions }) {
   )
 }
 
+const svg = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', className: 'shrink-0' }
+const TickIcon = ({ size = 20 }) => <svg {...svg} width={size} height={size}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+const CopyIcon = () => <svg {...svg} width="18" height="18"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h8" /></svg>
+const WarnIcon = () => <svg {...svg} className="shrink-0 text-cta"><path d="M12 3.5l9.5 16.5h-19L12 3.5z" /><path d="M12 10v4.5M12 17.5h.01" /></svg>
+const ArrowIcon = () => <svg {...svg} width="18" height="18"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+const bold = (parts) => <>{parts[0]}<strong className="font-semibold text-heading">{parts[1]}</strong>{parts[2]}</>
+
+const outlineBtn =
+  'inline-flex items-center justify-center gap-2 rounded-full min-h-12 px-6 py-3 font-body text-sm font-medium tracking-[0.05em] border-2 border-gold/70 text-heading transition-all duration-200 hover:border-gold hover:bg-gold/10 active:scale-[0.98]'
+const goldBtn =
+  'inline-flex items-center justify-center gap-2 rounded-full min-h-14 w-full sm:w-auto px-8 py-4 font-body text-base font-semibold tracking-[0.04em] bg-gold text-page transition-all duration-200 hover:bg-[#d8b66d] hover:scale-[1.03] active:scale-[0.98] shadow-[0_0_28px_rgba(201,165,92,0.35)]'
+
+// Copy button: outlined, shows "Copied" for 2 seconds and tells screen readers.
+function CopyButton({ text, label, copiedLabel, icon }) {
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (!done) return undefined
+    const timer = setTimeout(() => setDone(false), 2000)
+    return () => clearTimeout(timer)
+  }, [done])
+  return (
+    <>
+      <button type="button" onClick={async () => setDone(await copyText(text))} className={outlineBtn}>
+        {done ? <TickIcon size={18} /> : icon}
+        {done ? copiedLabel : label}
+      </button>
+      <span role="status" className="sr-only">{done ? copiedLabel : ''}</span>
+    </>
+  )
+}
+
 export function SuccessPanel({ id, code, proposal, chosen }) {
   const ref = usePanelFocus()
-  const [copied, setCopied] = useState('')
-  useEffect(() => {
-    if (!copied) return undefined
-    const timer = setTimeout(() => setCopied(''), 2500)
-    return () => clearTimeout(timer)
-  }, [copied])
   const s = t.success
   const c = t.successCode
-  const proposalNote = proposal === 'submitted' ? c.received : chosen ? c.missingChosen : c.missingNone
+  const submitted = proposal === 'submitted'
   return (
-    <div className="fade-in-fast text-center py-4">
-      <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{s.tag}</span>
-      <h3 ref={ref} tabIndex={-1} className="font-headline font-medium text-3xl sm:text-5xl text-heading mt-2 outline-none">{s.title}</h3>
-      <p className="font-body text-xs uppercase tracking-[0.14em] text-body mt-8">{s.idLabel}</p>
-      <p
-        data-testid="team-id"
-        className="gold-gradient font-headline font-semibold text-5xl sm:text-7xl tracking-wide mt-2 select-all"
-      >
-        {id}
-      </p>
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <button type="button" onClick={async () => setCopied((await copyText(id)) ? 'id' : '')} className={ghostCls}>
-          {s.copy}
-        </button>
-        <span role="status" className="font-body text-sm text-gold min-w-16 text-left">{copied === 'id' ? s.copied : ''}</span>
+    <div className="fade-in-fast flex flex-col items-center text-center py-2 gap-6 sm:gap-8">
+      <div>
+        <span className="inline-flex items-center gap-2 font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">
+          <TickIcon size={16} />{s.tag}
+        </span>
+        <h3 ref={ref} tabIndex={-1} className="font-headline font-medium text-3xl sm:text-5xl text-heading mt-3 outline-none">{s.title}</h3>
+      </div>
+
+      <div>
+        <p className="font-body text-xs uppercase tracking-[0.14em] text-body">{s.idLabel}</p>
+        <p data-testid="team-id" className="gold-gradient font-headline font-semibold text-5xl sm:text-7xl tracking-wide mt-2 select-all">{id}</p>
+        <div className="mt-4 flex justify-center"><CopyButton text={id} label={s.copy} copiedLabel={s.copied} icon={<CopyIcon />} /></div>
       </div>
 
       {code ? (
-        <div className="mt-8 max-w-[52ch] mx-auto rounded-2xl border border-gold/40 bg-gold/5 p-5">
-          <p className="font-body text-xs uppercase tracking-[0.14em] text-gold">{c.idLabel}</p>
-          <p data-testid="secret-code" className="font-mono font-semibold text-3xl sm:text-4xl tracking-[0.12em] text-heading mt-2 select-all break-all">{code}</p>
-          <p className="font-body font-medium text-[15px] leading-[1.6] text-heading mt-3">{c.warn}</p>
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <button type="button" onClick={async () => setCopied((await copyText(code)) ? 'code' : '')} className={ghostCls}>{c.copy}</button>
-            <span role="status" className="font-body text-sm text-gold min-w-16 text-left">{copied === 'code' ? s.copied : ''}</span>
-          </div>
+        <div className="w-full max-w-[34rem] rounded-2xl border-[3px] border-gold bg-[#0A1030] p-5 sm:p-7 shadow-[0_0_48px_rgba(201,165,92,0.28)]">
+          <p className="inline-flex items-center justify-center gap-2 font-body text-sm font-medium uppercase tracking-[0.14em] text-gold">
+            <WarnIcon />{c.idLabel}
+          </p>
+          <p data-testid="secret-code" className="font-mono font-bold text-[1.45rem] min-[400px]:text-3xl sm:text-5xl tracking-[0.05em] sm:tracking-[0.08em] whitespace-nowrap text-heading mt-3 select-all">{code}</p>
+          <div className="mt-4 flex justify-center"><CopyButton text={code} label={c.copy} copiedLabel={s.copied} icon={<CopyIcon />} /></div>
+          <p className="font-body font-bold text-lg text-heading mt-5">{c.shot}</p>
+          <p className="font-body text-[15px] leading-[1.6] text-body mt-1">{c.warn}</p>
         </div>
       ) : (
-        <p className="mt-8 max-w-[52ch] mx-auto font-body text-[15px] leading-[1.6] text-heading rounded-2xl border border-violet/25 bg-violet/5 p-5">{c.gone}</p>
+        <p className="w-full max-w-[34rem] font-body text-[15px] leading-[1.6] text-heading rounded-2xl border border-violet/25 bg-violet/5 p-5">{c.gone}</p>
       )}
 
-      <p className="font-body font-medium text-base sm:text-lg leading-[1.6] text-heading mt-8 max-w-[44ch] mx-auto">{s.shot}</p>
+      {submitted ? (
+        <div data-testid="proposal-note" className="w-full max-w-[34rem] rounded-2xl border border-violet/25 bg-violet/5 p-5 sm:p-6 flex flex-col items-center">
+          <span className="text-gold"><TickIcon size={28} /></span>
+          <h4 className="font-headline font-medium text-2xl text-heading mt-2">{c.received.title}</h4>
+          <p className="font-body text-[15px] leading-[1.6] text-body mt-2">{bold(c.received.text)}</p>
+          <a href="/pitch-perfect/submit" className={`${outlineBtn} mt-4`}>{c.received.button}<ArrowIcon /></a>
+        </div>
+      ) : (
+        <div data-testid="proposal-note" className="w-full max-w-[34rem] rounded-2xl border border-gold/40 bg-gold/5 p-5 sm:p-6 flex flex-col items-center">
+          <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{c.next.tag}</span>
+          <h4 className="font-headline font-medium text-2xl sm:text-3xl text-heading mt-1">{c.next.title}</h4>
+          <p className="font-body text-[15px] leading-[1.6] text-body mt-2">{bold(chosen ? c.next.failed : c.next.none)}</p>
+          <a href="/pitch-perfect/submit" className={`${goldBtn} mt-5`}>{c.next.button}<ArrowIcon /></a>
+          <p className="font-body text-xs text-body/80 mt-3">{c.next.note}</p>
+        </div>
+      )}
 
-      <div className={`mt-6 max-w-[52ch] mx-auto rounded-2xl border p-5 ${proposal === 'submitted' ? 'border-violet/25 bg-violet/5' : 'border-gold/40 bg-gold/5'}`}>
-        <p data-testid="proposal-note" className="font-body text-[15px] leading-[1.6] text-heading">{proposalNote}</p>
-        <p className="font-body text-sm text-body mt-3">{c.linkNote}</p>
-        <a href="/pitch-perfect/submit" className="inline-block mt-2 font-body text-sm text-gold underline underline-offset-4">{c.linkText}</a>
-      </div>
-
-      <div className="mt-6 max-w-[52ch] mx-auto text-left rounded-2xl border border-violet/20 bg-violet/5 p-5">
+      <div className="w-full max-w-[34rem] text-left rounded-2xl border border-violet/20 bg-violet/5 p-5">
         <h4 className="font-body text-xs font-medium uppercase tracking-[0.14em] text-gold mb-3">{s.rulesTitle}</h4>
         <ul className="flex flex-col gap-2 list-disc pl-5 marker:text-gold font-body font-light text-[15px] leading-[1.6] text-body">
-          {registrationRules.map((r) => <li key={r}>{r}</li>)}
+          {s.remember.map((r) => <li key={r}>{r}</li>)}
         </ul>
       </div>
       <HelpNumbers />
