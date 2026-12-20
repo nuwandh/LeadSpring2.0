@@ -6,7 +6,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { event } from '../src/content/event.js'
 import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/event.js'
-import { ppPage, ppForm, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
+import { ppPage, ppForm, ppSubmitPage, proposalPortalOpen, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
 import { universities, OTHER_UNIVERSITY } from '../src/content/universities.js'
 import { schedule } from '../src/content/schedule.js'
 import { webinarStatus } from '../src/lib/webinar.js'
@@ -27,7 +27,7 @@ const walk = (dir) => readdirSync(new URL('../' + dir, import.meta.url), { withF
 console.log('\nRoutes and rewrites')
 const main = read('src/main.jsx')
 const routes = [...main.matchAll(/^\s*'(\/[^']*)':\s*\w+,/gm)].map((m) => m[1])
-check('main.jsx lists the 4 pages', JSON.stringify(routes) === JSON.stringify(['/', '/webinars', '/pitch-perfect', '/pitch-perfect/register']), JSON.stringify(routes))
+check('main.jsx lists the 5 pages', JSON.stringify(routes) === JSON.stringify(['/', '/webinars', '/pitch-perfect', '/pitch-perfect/register', '/pitch-perfect/submit']), JSON.stringify(routes))
 const rewrites = JSON.parse(read('vercel.json')).rewrites.map((r) => r.source)
 const covered = (route) => rewrites.some((src) => src === route || (src.endsWith('/:path*') && (route === src.slice(0, -7) || route.startsWith(src.slice(0, -6)))))
 for (const r of routes.filter((x) => x !== '/')) check(`rewrite covers ${r}`, covered(r), JSON.stringify(rewrites))
@@ -54,7 +54,7 @@ check(`booklet button (${ppPage.booklet.show ? 'shown' : 'hidden'}) matches the 
 
 console.log('\nOne shared header and footer')
 const pages = walk('src/components/pages').filter((f) => f.endsWith('Page.jsx'))
-check('4 page files', pages.length === 4, pages.join(','))
+check('5 page files', pages.length === 5, pages.join(','))
 for (const f of pages) check(`${f.split('/').pop()} uses SiteLayout`, /<SiteLayout\b/.test(read(f)))
 const importers = walk('src').filter((f) => /\.jsx?$/.test(f)).filter((f) => /[./](Header|Footer)\.jsx'/.test(read(f)))
 check('Header and Footer are imported only by SiteLayout', importers.length === 1 && importers[0].endsWith('SiteLayout.jsx'), importers.join(','))
@@ -66,7 +66,7 @@ check('intro overlay exists and is hidden from screen readers', /<div id="intro"
 check('plays on arrival from outside (referrer check), inside try/catch', /document\.referrer/.test(indexHtml) && /origin === location\.origin/.test(indexHtml) && /try\s*\{[\s\S]*document\.referrer[\s\S]*\}\s*catch/.test(indexHtml))
 check('no "first visit only" rule: nothing is stored', !/localStorage|sessionStorage|ls_intro_seen/.test(indexHtml))
 check('skipped for reduced motion in the script and in CSS', /prefers-reduced-motion: reduce\)"\)\.matches/.test(indexHtml) && /@media \(prefers-reduced-motion: reduce\)\s*\{\s*#intro\s*\{\s*display:\s*none/.test(indexHtml))
-check('never on /pitch-perfect/register', /"\/pitch-perfect\/register"/.test(indexHtml))
+check('never on /pitch-perfect/register or /pitch-perfect/submit', /"\/pitch-perfect\/register"/.test(indexHtml) && /"\/pitch-perfect\/submit"/.test(indexHtml))
 check('tap or key skips it, with a 1.7 s fail-safe', /pointerdown/.test(indexHtml) && /keydown/.test(indexHtml) && /setTimeout\(end,\s*1700\)/.test(indexHtml))
 check('uses the existing logo file, no new image or outside script', /src="\/images\/leadspring-logo\.svg"/.test(indexHtml) && !/<script[^>]+src="https?:/.test(indexHtml))
 
@@ -106,8 +106,8 @@ check('submission section asks for one PDF proposal only', ppPage.submit.items.l
 const allRules = [
   /Each team can register only once/i,
   /Team members and team details are locked after you register/i,
-  /replace your proposal until the deadline, only by contacting the Program Co-Leads/i,
-  /For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December/i,
+  /Use the proposal page with your team ID and secret code to submit or replace your proposal until the deadline\. Lost your code\? Contact the Program Co-Leads/i,
+  /For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December 2026/i,
 ]
 const rulesList = registrationRules.join(' | ')
 check('the 4 registration rules are written once, exactly as agreed', registrationRules.length === 4 && allRules.every((re, i) => re.test(registrationRules[i])), rulesList)
@@ -116,7 +116,7 @@ check('rules shown on the register page', usesRules('src/components/pages/Regist
 check('rules shown beside the consent checkbox', usesRules('src/components/registration/PitchPerfectForm.jsx') && /registration rules/i.test(ppForm.consent))
 check('rules shown on the success screen', usesRules('src/components/registration/Panels.jsx'))
 const faqText = JSON.stringify(ppPage.faq.items)
-check('FAQ answers the 4 rules', /can register only once/i.test(faqText) && /locked after you register/i.test(faqText) && /Can I replace my proposal/.test(faqText) && /only by contacting the Program Co-Leads/i.test(faqText) && /supporting proof to the Program Co-Leads by 25 December/i.test(faqText))
+check('FAQ answers the 4 rules', /can register only once/i.test(faqText) && /locked after you register/i.test(faqText) && /Can I replace my proposal/.test(faqText) && /team ID and secret code/i.test(faqText) && /Lost your code\? Contact the Program Co-Leads/i.test(faqText) && /supporting proof to the Program Co-Leads by 25 December 2026/i.test(faqText))
 check('no text still says a submission or details can be changed by the team', !/change (my|your|our) (submission|details)|edit your submission|Change my details/i.test(JSON.stringify({ ppPage, ppForm }) + read('src/components/registration/PitchPerfectForm.jsx')))
 
 console.log('\nUniversity drop-down')
@@ -162,11 +162,11 @@ check('Apps Script has the same prototype choices', PROTOTYPE_TYPES.filter((t) =
 check('form: prototype type drop-down (default "No prototype yet") and Other text; NO prototype checkbox', /fieldId\('prototypeType'\)/.test(formSrc) && /fieldId\('prototypeOther'\)/.test(formSrc) && /useState\(PROTOTYPE_NONE\)/.test(formSrc) && !/fieldId\('prototype'\)/.test(formSrc) && !/setPrototype\(/.test(formSrc))
 check('a prototype is not required anywhere (wording, form, API, Apps Script)', !/mandatory|strictly|must have a (working )?prototype|working prototype or MVP \(|Please confirm that your team has/i.test(ppAll + formSrc + read('src/lib/validation.js') + read('api/pp/start.js') + read('apps-script/Code.gs')) && !/prototype: true|d\.prototype !== true/.test(read('api/pp/start.js') + read('apps-script/Code.gs')))
 check('eligibility says a business proposal is enough and a prototype is encouraged', /business proposal is enough/.test(JSON.stringify(ppPage.who)) && /highly encouraged/.test(JSON.stringify(ppPage.who)) && /registered commercial entities/.test(ppPage.who.notEligible) && /revenue-generating/.test(ppPage.who.notEligible))
-check('FAQ "Do we need a prototype?" has the agreed answer', ppPage.faq.items.some((i) => i.q === 'Do we need a prototype?' && i.a === 'No. A strong business proposal is enough to take part. A working prototype or MVP is highly encouraged if you have one, and you can show it in Section 3 of your proposal.'))
+check('FAQ "Do we need a prototype?" has the agreed answer', ppPage.faq.items.some((i) => i.q === 'Do we need a prototype?' && i.a === 'No. A strong business proposal is enough. A prototype or MVP is highly encouraged if you have one, shown in Section 3 of your proposal.'))
 check('proposal Section 3 keeps its name and says prototype evidence is optional', ppPage.submit.proposal[2] === 'Solution, Prototype & Value Proposition' && /encouraged where available, and optional/.test(ppPage.submit.proposalNote))
-check('judging gives no bonus or advantage for a prototype', !/bonus|extra marks|advantage|extra points/i.test(JSON.stringify(ppPage.judging)))
+check('judging gives no bonus or advantage for a prototype (it says so, and only that)', !/extra marks|advantage|extra points/i.test(JSON.stringify(ppPage.judging)) && /prototype \(if available\)[^"]*no bonus marks/i.test(JSON.stringify(ppPage.judging.notes)) && !/bonus/i.test(JSON.stringify(ppPage.judging.notes).replace(/no bonus marks/gi, '')))
 check('API forwards the prototype fields', /prototypeType/.test(read('api/pp/start.js')) && /prototypeOther/.test(read('api/pp/start.js')))
-check('new sheet columns are appended at the END of the header list', /'Prototype Type', 'Prototype Details'[^\n]*\n\]/.test(read('apps-script/Code.gs')))
+check('new sheet columns are appended at the END of the header list (older columns never move)', /'Prototype Type', 'Prototype Details',[^\n]*\n\s*'Proposal Status', 'Proposal Submitted At', 'Code Hash', 'Failed Attempts', 'Locked Until'[^\n]*\n\]/.test(read('apps-script/Code.gs')) && /'Folder ID', 'Proposal File ID', 'Confirmation Email'/.test(read('apps-script/Code.gs')))
 check('proposal: 12 to 15 pages, A4, English, 20 MB, 6 sections', /12 to 15/.test(ppAll) && /A4/.test(ppAll) && /English/.test(ppAll) && /20 MB/.test(ppAll) && ppPage.submit.proposal.length === 6)
 check('no code counts PDF pages (page limit is text only)', !/page ?count|numPages|pdf-lib|pdfjs/i.test(read('src/lib/validation.js') + formSrc + read('api/pp/start.js') + read('apps-script/Code.gs')))
 check('deadline is shown as 27 December 2026 with no time', /27 December 2026/.test(ppAll) && !/11:59|23:59/.test(ppAll))
@@ -176,6 +176,34 @@ const wt = ppPage.judging.criteria
 check('judging weights sum to 100 and are 15/15/20/15/10/10/15', wt.reduce((a, c) => a + c.weight, 0) === 100 && wt.map((c) => c.weight).join('/') === '15/15/20/15/10/10/15')
 check('judging names the tie-break order and says the panel decision is final', /Feasibility, then Problem & Market, then Innovation/.test(JSON.stringify(ppPage.judging.notes)) && /decision is final/.test(JSON.stringify(ppPage.judging.notes)))
 check('FAQ has the V2 answers', ['join alone', 'need a prototype', 'need a video', 'submit a link', 'over 20 MB', 'When should we upload', 'owns the idea', 'confidential', 'certificates', 'judges the Grand Finale'].every((k) => new RegExp(k, 'i').test(JSON.stringify(ppPage.faq.items))))
+
+console.log('\nWebinar 02 link, proposal page, secret code')
+const w2b = schedule.find((w) => w.n === '02')
+const W2_LINK = 'https://docs.google.com/forms/d/e/1FAIpQLSe2FcjgHzDcc9jyaH7h6-UlSchHarA_cBk2VYWJ2WNPr1zfdw/viewform?usp=header'
+check('Webinar 02 registration link is stored once, in schedule.js', w2b.link === W2_LINK && srcFiles.filter((f) => read(f).includes('1FAIpQLSe2FcjgHzDcc9jyaH7h6')).join() === 'src/content/schedule.js')
+check('Webinar 02 button is ACTIVE before closesAt and CLOSED from 7:00 PM on 21 Dec 2026', webinarStatus(w2b, new Date('2026-12-20T10:00:00+05:30').getTime()) === 'open' && webinarStatus(w2b, new Date('2026-12-21T18:59:59+05:30').getTime()) === 'open' && webinarStatus(w2b, new Date('2026-12-21T19:00:00+05:30').getTime()) === 'closed' && webinarStatus(w2b, new Date('2026-12-22T09:00:00+05:30').getTime()) === 'closed')
+const wa = read('src/components/ui/WebinarAction.jsx')
+check('active button opens in a new tab with noopener noreferrer; "closed" and "Opens soon" are plain text, not links', /target="_blank"/.test(wa) && /rel="noopener noreferrer"/.test(wa) && /<span className=\{muted\}>Registration closed/.test(wa) && /<span className=\{muted\}>Opens soon/.test(wa))
+const w3 = schedule.find((w) => w.n === '03')
+check('Webinar 03: name, date "To be announced", no link, stays "Opens soon"', w3.name === 'Beyond the Board (Managing & Growing a Business)' && w3.date === 'To be announced' && w3.link === '' && webinarStatus(w3, new Date('2030-01-01').getTime()) === 'soon')
+check('proposalPortalOpen exists, is a boolean, and is separate from registrationOpen', typeof proposalPortalOpen === 'boolean' && /export const proposalPortalOpen/.test(read('src/content/pitchperfect.js')))
+console.log(`        (proposalPortalOpen is ${proposalPortalOpen})`)
+check('/pitch-perfect "Submit / Replace proposal" button shows only when proposalPortalOpen is true, and is not in the nav', ppPage.submitCta.label === 'Submit / Replace proposal' && ppPage.submitCta.show === proposalPortalOpen && /c\.submitCta\.show/.test(read('src/components/pitchperfect/Sections.jsx')) && !JSON.stringify(nav).includes('pitch-perfect/submit') && !JSON.stringify(navCta).includes('pitch-perfect/submit'))
+check('the submit page says "Proposal submissions open soon" while the switch is off and "Submissions closed" after the deadline', ppSubmitPage.soonTitle === 'Proposal submissions open soon' && ppSubmitPage.closedTitle === 'Submissions closed' && /proposalPortalOpen \?/.test(read('src/components/pages/SubmitPage.jsx')))
+check('the proposal page asks for Team ID, Secret code, one PDF and Turnstile', /teamId/.test(read('src/components/registration/ProposalForm.jsx')) && /code/.test(read('src/components/registration/ProposalForm.jsx')) && /TurnstileWidget/.test(read('src/components/registration/ProposalForm.jsx')) && /accept="\.pdf/.test(read('src/components/registration/ProposalForm.jsx')))
+check('wrong team ID or code says exactly "Team ID or code is incorrect" (never reveals if the team exists)', /^Team ID or code is incorrect\./.test(ppSubmitPage.msg.denied) && !/exist|not found|locked for this team/i.test(ppSubmitPage.msg.denied))
+check('success screen text: save the code, cannot be shown again, link to /pitch-perfect/submit', /Save this code\. You need it to submit or replace your proposal\. We cannot show it again\./.test(ppForm.successCode.warn) && /\/pitch-perfect\/submit/.test(read('src/components/registration/Panels.jsx')))
+check('missing-proposal message is exactly as agreed', ppForm.successCode.missingChosen === 'You are registered, but your proposal was not received. Submit it on the proposal page before 27 December 2026.')
+check('code is never put in a URL, storage or a log', !/localStorage|sessionStorage|location\.(search|hash)|\?code=|searchParams/.test(read('src/components/registration/ProposalForm.jsx') + read('src/components/registration/Panels.jsx') + read('src/components/registration/PitchPerfectForm.jsx')) && !/console\.(log|error|warn)\([^)]*(code|hash)/i.test(read('api/pp/complete.js') + read('api/pp/proposal-start.js') + read('api/pp/proposal-complete.js') + read('api/_lib/pp.js')))
+check('only a keyed hash is stored: the API hashes with SIGNING_SECRET, Apps Script never writes the plain code', /createHmac\('sha256', process\.env\.SIGNING_SECRET\)/.test(read('api/_lib/pp.js')) && !/setValue\(code\)|\['Code'\]/.test(read('apps-script/Code.gs')))
+check('Apps Script locks after 5 wrong codes for 30 minutes and compares in constant time', /MAX_WRONG_CODES = 5/.test(read('apps-script/Code.gs')) && /LOCK_MINUTES = 30/.test(read('apps-script/Code.gs')) && /safeEqual_\(stored, codeHash\)/.test(read('apps-script/Code.gs')))
+check('old text "replace your proposal only by contacting the Co-Leads" is gone', !/only by contacting the Program Co-Leads|There is no self-service button/.test(JSON.stringify({ ppPage, ppForm, ppSubmitPage }) + read('apps-script/Code.gs')))
+const vj = JSON.parse(read('vercel.json'))
+check('vercel.json lists all 4 functions', ['start', 'complete', 'proposal-start', 'proposal-complete'].every((n) => vj.functions[`api/pp/${n}.js`]))
+if (existsSync(new URL('../dist', import.meta.url))) {
+  const built = walk('dist').filter((f) => /\.(js|html|css|json)$/.test(f)).map(read).join('\n')
+  check('built site contains no secret names or the Apps Script address', !/APPS_SCRIPT_URL|FORM_TOKEN|SIGNING_SECRET|TURNSTILE_SECRET|script\.google\.com|macros\/s\//.test(built))
+}
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

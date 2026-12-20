@@ -56,7 +56,7 @@ export default function PitchPerfectForm() {
   const [noticeHelp, setNoticeHelp] = useState(false) // show the Program Co-Lead numbers under the notice
   const [pause, setPause] = useState(null) // { message, retryLabel }
   const [finalState, setFinalState] = useState(null) // { title, message, allowEdit }
-  const [result, setResult] = useState('')
+  const [result, setResult] = useState(null) // { id, code, proposal, chosen }
   const [progress, setProgress] = useState({ loaded: 0, total: 0, label: '', eta: null })
   const [focusId, setFocusId] = useState('')
 
@@ -195,8 +195,9 @@ export default function PitchPerfectForm() {
     const body = (res && res.json) || {}
     if (res.status === 200 && body.ok === true && typeof body.id === 'string') {
       busy.current = false
+      const chosen = j.items.some((i) => i.role === 'proposal')
       job.current = null
-      setResult(body.id)
+      setResult({ id: body.id, code: typeof body.code === 'string' ? body.code : '', proposal: body.proposal === 'submitted' ? 'submitted' : 'missing', chosen })
       setPhase('success')
       return
     }
@@ -257,6 +258,12 @@ export default function PitchPerfectForm() {
         },
       })
       if (r.aborted) return // page left
+      if (r.outcome === 'failed' && item.role === 'proposal') {
+        // The proposal is optional: the team is still registered. It can be sent later on the proposal page.
+        item.state = 'skipped'
+        base += item.file.size
+        continue
+      }
       if (r.outcome === 'failed') {
         if (r.restart) return toRestart()
         const offline = typeof navigator !== 'undefined' && navigator.onLine === false
@@ -309,7 +316,7 @@ export default function PitchPerfectForm() {
       const urls = new Map(body.uploads.map((u) => [u.role, u.url]))
       const items = [
         ...members.map((m, i) => ({ role: `photo${i + 1}`, file: m.photo, type: m.photoType, who: i + 1 })),
-        { role: 'proposal', file: proposal.file, type: 'application/pdf', who: 0 },
+        ...(proposal ? [{ role: 'proposal', file: proposal.file, type: 'application/pdf', who: 0 }] : []), // optional, uploaded last
       ].map((it) => ({ ...it, url: urls.get(it.role), state: 'pending' }))
       if (items.every((i) => typeof i.url === 'string')) {
         job.current = { token: body.token, expiresAt: Number(body.expiresAt) || Date.now() + 100 * 60000, items }
@@ -338,7 +345,7 @@ export default function PitchPerfectForm() {
   }
 
   // ---------------------------------------------------------------- views
-  if (phase === 'success') return <SuccessPanel id={result} />
+  if (phase === 'success' && result) return <SuccessPanel {...result} />
   if (phase === 'final' && finalState) {
     return (
       <FailPanel

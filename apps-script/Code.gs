@@ -7,8 +7,17 @@
  * - Run setup() once from the editor (it creates the Drive folder and the PP_Teams / PP_Members tabs).
  * - "start":    validates, reuses or creates the team (ID PP26-001...), makes the Drive folder and one
  *               resumable upload link per file, and returns the links.
- * - "complete": checks every file exists in the team folder with the exact size and marks the team Complete.
+ * - "complete": checks every PHOTO exists in the team folder with the exact size and marks the team Complete.
+ *               The proposal PDF is optional: it is recorded as Submitted when it arrived in full, else Missing.
+ *               The team's secret-code HASH (made by the Vercel function) is stored here. The code itself never is.
  *               The confirmation email is OFF (see SEND_CONFIRMATION_EMAIL below).
+ * - "proposal_start" / "proposal_complete": the proposal page. proposal_start checks team ID + code hash in constant time
+ *               (5 wrong tries lock the team for 30 minutes) and makes an upload link; proposal_complete verifies the exact
+ *               size, trashes the old proposal and sets Proposal Status = Submitted.
+ * - resetSubmissionCode("PP26-001"): run from the editor for a team that lost its code (see below).
+ *
+ * SCRIPT PROPERTIES: FORM_TOKEN (required), SIGNING_SECRET (only for resetSubmissionCode: the SAME value as the
+ * SIGNING_SECRET env var on Vercel; it is never used to answer web requests).
  * Validation mirrors src/lib/validation.js. Keep both in sync.
  *
  * appsscript.json (Project Settings > "Show appsscript.json manifest file"). The email scope is NOT included
@@ -41,10 +50,19 @@ var MEMBERS_TAB = 'PP_Members';
 var TEAM_HEADERS = [
   'Team ID', 'Created', 'Updated', 'Status', 'Team Name', 'Project Title', 'Member Count', 'Leader Email',
   'Folder Link', 'Folder ID', 'Proposal File ID', 'Confirmation Email',
-  'Prototype Type', 'Prototype Details' // added last so the older columns never shift; old rows stay blank here
+  'Prototype Type', 'Prototype Details', // added last so the older columns never shift; old rows stay blank here
+  'Proposal Status', 'Proposal Submitted At', 'Code Hash', 'Failed Attempts', 'Locked Until' // proposal page + secret code
 ];
 // Headers added after launch. If an existing sheet lacks them, they are appended at the END (cols_ / setup).
-var ADDED_LATER = { 'Prototype Type': true, 'Prototype Details': true };
+var ADDED_LATER = {
+  'Prototype Type': true, 'Prototype Details': true,
+  'Proposal Status': true, 'Proposal Submitted At': true, 'Code Hash': true, 'Failed Attempts': true, 'Locked Until': true
+};
+var MAX_WRONG_CODES = 5;
+var LOCK_MINUTES = 30;
+var CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 characters: no 0, O, 1, I or L (same as the website)
+var CODE_LENGTH = 12;
+var PENDING_SUFFIX = '_proposal_pending.pdf';
 var MAX_MEMBERS = 4;
 var PROTOTYPE_NONE = 'No prototype yet (business proposal only)';
 var PROTOTYPE_TYPES = [
@@ -143,6 +161,8 @@ function doPost(e) {
 
     if (data.action === 'start') return reply_(start_(data));
     if (data.action === 'complete') return reply_(complete_(data));
+    if (data.action === 'proposal_start') return reply_(proposalStart_(data));
+    if (data.action === 'proposal_complete') return reply_(proposalComplete_(data));
     return reply_({ ok: false, code: 'invalid' });
   } catch (err) {
     console.error('doPost failed', err && err.name); // no personal data in logs
@@ -171,7 +191,8 @@ function start_(d) {
   if (!team.ok) return team;
 
   // Upload links are made outside the lock (they only call Drive).
-  var files = [{ role: 'proposal', name: team.id + '_proposal.pdf', size: v.proposalSize, type: 'application/pdf' }];
+  var files = [];
+  if (v.proposalSize > 0) files.push({ role: 'proposal', name: team.id + '_proposal.pdf', size: v.proposalSize, type: 'application/pdf' });
   for (var i = 0; i < v.members.length; i++) {
     var m = v.members[i];
     files.push({ role: 'photo' + (i + 1), name: team.id + '_M' + (i + 1) + '_photo.' + PHOTO_TYPES[m.photoType], size: m.photoSize, type: m.photoType });
@@ -248,6 +269,11 @@ function prepareTeam_(v) {
   row[tc['Folder ID']] = folder.getId();
   row[tc['Proposal File ID']] = '';
   row[tc['Confirmation Email']] = '';
+  row[tc['Proposal Status']] = '';       // set when the team completes
+  row[tc['Proposal Submitted At']] = '';
+  row[tc['Code Hash']] = '';             // the secret code is made when the team completes
+  row[tc['Failed Attempts']] = '';
+  row[tc['Locked Until']] = '';
   row[tc['Prototype Type']] = safeText_(v.prototypeType);
   row[tc['Prototype Details']] = safeText_(v.prototypeOther); // text typed by the team: formula-safe
   if (rowNumber) teams.getRange(rowNumber, 1, 1, width).setValues([row]);
@@ -280,7 +306,8 @@ function prepareTeam_(v) {
 
 function complete_(d) {
   var teamId = str_(d.teamId);
-  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !Array.isArray(d.files) || d.files.length < 2 || d.files.length > MAX_MEMBERS + 1) return { ok: false, code: 'invalid' };
+  var codeHash = str_(d.codeHash);
+  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !/^[0-9a-f]{64}$/.test(codeHash) || !Array.isArray(d.files) || d.files.length < 1 || d.files.length > MAX_MEMBERS + 1) return { ok: false, code: 'invalid' };
   var want = [];
   for (var i = 0; i < d.files.length; i++) {
     var f = d.files[i];
@@ -295,7 +322,7 @@ function complete_(d) {
   var lock = LockService.getScriptLock();
   try { lock.waitLock(LOCK_WAIT_MS); } catch (lockErr) { return { ok: false, code: 'busy' }; }
   try {
-    return completeLocked_(teamId, want);
+    return completeLocked_(teamId, want, codeHash);
   } catch (err) {
     console.error('complete failed', err && err.name);
     return { ok: false, code: 'error' };
@@ -304,7 +331,7 @@ function complete_(d) {
   }
 }
 
-function completeLocked_(teamId, want) {
+function completeLocked_(teamId, want, codeHash) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var teams = ss.getSheetByName(TEAMS_TAB);
   var members = ss.getSheetByName(MEMBERS_TAB);
@@ -320,19 +347,30 @@ function completeLocked_(teamId, want) {
   for (var i = 0; i < rows.length; i++) { if (String(rows[i][tc['Team ID']]) === teamId) { at = i; break; } }
   if (at < 0) return { ok: false, code: 'error' };
   var row = rows[at];
-  if (String(row[tc['Status']]) === 'Complete') return { ok: true, id: teamId }; // safe retry: no second email
+  if (String(row[tc['Status']]) === 'Complete') {
+    // Safe retry (no second email). codeSet tells the caller whether the code it holds is the one stored.
+    var storedHash = String(row[tc['Code Hash']] || '');
+    var same = storedHash !== '' && safeEqual_(storedHash, codeHash);
+    if (storedHash === '') { // an older Complete team that never had a code: store this one (the token proves a fresh registration)
+      teams.getRange(at + 2, tc['Code Hash'] + 1).setValue(codeHash);
+      same = true;
+    }
+    return { ok: true, id: teamId, proposal: proposalStatus_(row, tc), codeSet: same };
+  }
 
-  // The files asked for must be exactly this team's proposal PDF + one photo per member.
+  // The files asked for: one photo per member (required) + the proposal PDF (optional).
   var count = parseInt(row[tc['Member Count']], 10);
   var roles = {};
   for (var w = 0; w < want.length; w++) roles[want[w].role] = true;
-  if (want.length !== count + 1 || !roles.proposal) return { ok: false, code: 'invalid' };
+  var hasProposal = roles.proposal === true;
+  if (want.length !== count + (hasProposal ? 1 : 0)) return { ok: false, code: 'invalid' };
   for (var p = 1; p <= count; p++) { if (!roles['photo' + p]) return { ok: false, code: 'invalid' }; }
 
   var folder;
   try { folder = DriveApp.getFolderById(String(row[tc['Folder ID']])); } catch (e1) { return { ok: false, code: 'error' }; }
   var ids = {};
   var missing = [];
+  var proposalMissing = false;
   for (var j = 0; j < want.length; j++) {
     var it = folder.getFilesByName(want[j].name);
     var hit = '';
@@ -340,14 +378,21 @@ function completeLocked_(teamId, want) {
       var file = it.next();
       if (file.getSize() === want[j].size) { hit = file.getId(); break; }
     }
-    if (hit) ids[want[j].role] = hit; else missing.push(want[j].role);
+    if (hit) ids[want[j].role] = hit;
+    else if (want[j].role === 'proposal') proposalMissing = true; // the team is still registered, status Missing
+    else missing.push(want[j].role);
   }
   if (missing.length) return { ok: false, code: 'incomplete', missing: missing };
 
   var now = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
   row[tc['Status']] = 'Complete';
   row[tc['Updated']] = now;
-  row[tc['Proposal File ID']] = ids.proposal;
+  row[tc['Proposal File ID']] = ids.proposal || '';
+  row[tc['Proposal Status']] = ids.proposal ? 'Submitted' : 'Missing';
+  row[tc['Proposal Submitted At']] = ids.proposal ? now : '';
+  row[tc['Code Hash']] = codeHash;
+  row[tc['Failed Attempts']] = '0';
+  row[tc['Locked Until']] = '';
   teams.getRange(at + 2, 1, 1, width).setValues([row]);
 
   var mLast = members.getLastRow();
@@ -378,7 +423,7 @@ function completeLocked_(teamId, want) {
           '',
           'Team ID: ' + teamId,
           '',
-          'Please keep this ID. Team members and team details are locked after registering. To replace your proposal before the deadline, contact the Program Co-Leads. For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December:',
+          'Please keep this ID. Team members and team details are locked after registering. To submit or replace your proposal before the deadline, use the proposal page with your team ID and secret code (lost your code? contact the Program Co-Leads). For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December 2026:',
           CONTACT_LINES,
           '',
           'LeadSpring 2.0'
@@ -391,7 +436,202 @@ function completeLocked_(teamId, want) {
     }
   }
   teams.getRange(at + 2, tc['Confirmation Email'] + 1).setValue(mailStatus);
-  return { ok: true, id: teamId };
+  return { ok: true, id: teamId, proposal: ids.proposal ? 'Submitted' : 'Missing', codeSet: true };
+}
+
+/** 'Submitted' or 'Missing'. Old rows with a blank status count as Missing. */
+function proposalStatus_(row, tc) {
+  return String(row[tc['Proposal Status']] || '') === 'Submitted' ? 'Submitted' : 'Missing';
+}
+
+// ---------------------------------------------------------------- proposal page (secret code)
+
+/** Row positions + data for one team, or null. Call inside the lock. */
+function findTeam_(teamId) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var teams = ss.getSheetByName(TEAMS_TAB);
+  if (!teams) return null;
+  var tc = cols_(teams, TEAM_HEADERS);
+  if (!tc) return null;
+  var width = Math.max(teams.getLastColumn(), TEAM_HEADERS.length);
+  var lastRow = teams.getLastRow();
+  var rows = lastRow > 1 ? teams.getRange(2, 1, lastRow - 1, width).getValues() : [];
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][tc['Team ID']]) === teamId) return { sheet: teams, tc: tc, row: rows[i], rowNumber: i + 2 };
+  }
+  return null;
+}
+
+function nowIso_(offsetMinutes) {
+  return Utilities.formatDate(new Date(Date.now() + (offsetMinutes || 0) * 60000), TZ, "yyyy-MM-dd'T'HH:mm:ssXXX");
+}
+
+/** Milliseconds from a Locked Until cell (text, or a Date if Sheets converted it). 0 = not locked. */
+function lockedUntilMs_(cell) {
+  if (cell instanceof Date) return cell.getTime();
+  var t = Date.parse(String(cell || ''));
+  return isNaN(t) ? 0 : t;
+}
+
+/**
+ * Checks the team ID + code hash. Returns true only for a Complete team with a stored hash that is not locked and
+ * matches. Every other case returns false and the caller gives the SAME answer ("denied"), so nothing reveals whether
+ * a team ID exists. A wrong code counts toward the lock: 5 wrong tries lock the team for 30 minutes.
+ * Runs inside the script lock.
+ */
+function checkCode_(teamId, codeHash) {
+  var t = findTeam_(teamId);
+  if (!t) return { ok: false };
+  var tc = t.tc;
+  var stored = String(t.row[tc['Code Hash']] || '');
+  if (String(t.row[tc['Status']]) !== 'Complete' || stored === '') return { ok: false }; // old rows have no code until reset
+  var cell = function (name) { return t.sheet.getRange(t.rowNumber, tc[name] + 1); };
+  if (lockedUntilMs_(t.row[tc['Locked Until']]) > Date.now()) return { ok: false };
+  if (safeEqual_(stored, codeHash)) {
+    var failedNow = parseInt(t.row[tc['Failed Attempts']], 10) || 0;
+    if (failedNow !== 0 || t.row[tc['Locked Until']] !== '') {
+      cell('Failed Attempts').setValue('0');
+      cell('Locked Until').setValue('');
+    }
+    return { ok: true, t: t };
+  }
+  var failed = (parseInt(t.row[tc['Failed Attempts']], 10) || 0) + 1;
+  if (failed >= MAX_WRONG_CODES) {
+    cell('Failed Attempts').setValue('0');
+    cell('Locked Until').setValue(nowIso_(LOCK_MINUTES));
+  } else {
+    cell('Failed Attempts').setValue(String(failed));
+  }
+  return { ok: false };
+}
+
+function proposalStart_(d) {
+  var teamId = str_(d.teamId);
+  var codeHash = str_(d.codeHash);
+  var origin = str_(d.origin);
+  var size = Number(d.proposalSize);
+  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !/^[0-9a-f]{64}$/.test(codeHash) || !ORIGIN_RE.test(origin)) return { ok: false, code: 'invalid' };
+  if (!isFinite(size) || Math.floor(size) !== size || size < 1 || size > PROPOSAL_MAX) return { ok: false, code: 'invalid' };
+
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(LOCK_WAIT_MS); } catch (lockErr) { return { ok: false, code: 'busy' }; }
+  var folderId = '';
+  try {
+    if (!underRateLimit_('rlp_')) return { ok: false, code: 'busy' };
+    var res = checkCode_(teamId, codeHash);
+    if (!res.ok) return { ok: false, code: 'denied' };
+    folderId = String(res.t.row[res.t.tc['Folder ID']]);
+    // Old half-finished uploads of this page (never the real proposal) go to the trash.
+    try {
+      var folder = DriveApp.getFolderById(folderId);
+      var pend = folder.getFilesByName(teamId + PENDING_SUFFIX);
+      while (pend.hasNext()) pend.next().setTrashed(true);
+    } catch (driveErr) { return { ok: false, code: 'error' }; }
+  } catch (err) {
+    console.error('proposalStart failed', err && err.name);
+    return { ok: false, code: 'error' };
+  } finally {
+    lock.releaseLock();
+  }
+  var s = createSession_(folderId, teamId + PENDING_SUFFIX, size, 'application/pdf', origin);
+  if (!s.ok) return { ok: false, code: 'error' };
+  return { ok: true, teamId: teamId, url: s.url };
+}
+
+function proposalComplete_(d) {
+  var teamId = str_(d.teamId);
+  var size = Number(d.proposalSize);
+  if (!/^PP26-[0-9]{3,}$/.test(teamId) || !isFinite(size) || Math.floor(size) !== size || size < 1 || size > PROPOSAL_MAX) return { ok: false, code: 'invalid' };
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(LOCK_WAIT_MS); } catch (lockErr) { return { ok: false, code: 'busy' }; }
+  try {
+    var t = findTeam_(teamId);
+    if (!t || String(t.row[t.tc['Status']]) !== 'Complete') return { ok: false, code: 'error' };
+    var folder = DriveApp.getFolderById(String(t.row[t.tc['Folder ID']]));
+    var finalName = teamId + '_proposal.pdf';
+    var pending = null;
+    var it = folder.getFilesByName(teamId + PENDING_SUFFIX);
+    while (it.hasNext()) {
+      var f = it.next();
+      if (f.getSize() === size) { pending = f; break; }
+    }
+    var cell = function (name) { return t.sheet.getRange(t.rowNumber, t.tc[name] + 1); };
+    if (!pending) {
+      // A repeated call after the swap already happened is fine: the final file is there with this size.
+      var done = folder.getFilesByName(finalName);
+      while (done.hasNext()) { if (done.next().getSize() === size && proposalStatus_(t.row, t.tc) === 'Submitted') return { ok: true }; }
+      return { ok: false, code: 'incomplete' };
+    }
+    // Replace: the old proposal (and any older copies) go to the Drive trash; the new file takes the proper name.
+    var old = folder.getFilesByName(finalName);
+    while (old.hasNext()) old.next().setTrashed(true);
+    pending.setName(finalName);
+    var now = nowIso_(0);
+    cell('Proposal File ID').setValue(pending.getId());
+    cell('Proposal Status').setValue('Submitted');
+    cell('Proposal Submitted At').setValue(now);
+    cell('Updated').setValue(Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"));
+    return { ok: true };
+  } catch (err) {
+    console.error('proposalComplete failed', err && err.name);
+    return { ok: false, code: 'error' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * LOST CODE: run this from the Apps Script editor (Run > resetSubmissionCode after editing the line below, or call
+ * resetSubmissionCodeFor() with the team ID typed into it). It makes a NEW code, stores only its hash, clears any
+ * lockout, and prints the code in the Execution log ONLY. Give it to the verified team leader, never in a public place.
+ * Needs the Script Property SIGNING_SECRET (same value as on Vercel).
+ */
+function resetSubmissionCodeFor() {
+  resetSubmissionCode('PP26-001'); // <- type the team ID here, then Run
+}
+
+function resetSubmissionCode(teamId) {
+  teamId = str_(teamId).toUpperCase();
+  if (!/^PP26-[0-9]{3,}$/.test(teamId)) { console.error('Give a team ID like PP26-001.'); return; }
+  var secret = PropertiesService.getScriptProperties().getProperty('SIGNING_SECRET');
+  if (!secret || secret.length < 32) { console.error('Script property SIGNING_SECRET is missing or too short (use the same value as on Vercel).'); return; }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(LOCK_WAIT_MS);
+  try {
+    var t = findTeam_(teamId);
+    if (!t) { console.error('No team with that ID.'); return; }
+    if (String(t.row[t.tc['Status']]) !== 'Complete') { console.error('That team has not finished registering (Status is not Complete).'); return; }
+    var code = newCode_();
+    var cell = function (name) { return t.sheet.getRange(t.rowNumber, t.tc[name] + 1); };
+    cell('Code Hash').setValue(hashCode_(teamId, code, secret));
+    cell('Failed Attempts').setValue('0');
+    cell('Locked Until').setValue('');
+    console.log('New secret code for ' + teamId + ': ' + code.match(/.{4}/g).join('-') + '   (shown only here; not stored)');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 12 characters from CODE_ALPHABET using Google's random UUIDs (rejection sampling, no bias). */
+function newCode_() {
+  var out = '';
+  while (out.length < CODE_LENGTH) {
+    var hex = Utilities.getUuid().replace(/-/g, '');
+    for (var i = 0; i < hex.length && out.length < CODE_LENGTH; i += 2) {
+      if (i === 12 || i === 16) continue; // the fixed version and variant bytes of a UUID are not random
+      var b = parseInt(hex.substr(i, 2), 16);
+      if (b < 248) out += CODE_ALPHABET.charAt(b % CODE_ALPHABET.length);
+    }
+  }
+  return out;
+}
+
+/** HMAC-SHA256 (hex) of "pp-hash|TEAMID|CODE" keyed with SIGNING_SECRET. Must match hashCode() in api/_lib/pp.js. */
+function hashCode_(teamId, code, secret) {
+  var bytes = Utilities.computeHmacSha256Signature('pp-hash|' + teamId + '|' + code, secret);
+  var hex = '';
+  for (var i = 0; i < bytes.length; i++) hex += ('0' + (bytes[i] & 0xff).toString(16)).slice(-2);
+  return hex;
 }
 
 // ---------------------------------------------------------------- Drive upload sessions
@@ -430,7 +670,7 @@ function validateStart_(d) {
   v.origin = str_(d.origin);
   v.teamName = str_(d.teamName);
   v.projectTitle = str_(d.projectTitle);
-  v.proposalSize = Number(d.proposalSize);
+  v.proposalSize = (d.proposalSize === undefined || d.proposalSize === null) ? 0 : Number(d.proposalSize); // 0 = no proposal yet
   if (!ORIGIN_RE.test(v.origin)) return { ok: false };
   // Prototype is OPTIONAL. Missing or empty = "No prototype yet". "Other" needs a 2-100 character description;
   // for every other choice the description is ignored.
@@ -443,7 +683,7 @@ function validateStart_(d) {
     if (!okText_(v.prototypeOther, 2, 100)) return { ok: false };
   }
   if (!okText_(v.teamName, 2, 100) || !okText_(v.projectTitle, 2, 100)) return { ok: false };
-  if (!isFinite(v.proposalSize) || Math.floor(v.proposalSize) !== v.proposalSize || v.proposalSize < 1 || v.proposalSize > PROPOSAL_MAX) return { ok: false };
+  if (!isFinite(v.proposalSize) || Math.floor(v.proposalSize) !== v.proposalSize || v.proposalSize < 0 || v.proposalSize > PROPOSAL_MAX) return { ok: false };
   if (!Array.isArray(d.members) || d.members.length < 1 || d.members.length > MAX_MEMBERS) return { ok: false };
   for (var i = 0; i < d.members.length; i++) {
     var m = d.members[i];
@@ -516,6 +756,7 @@ function cols_(sheet, headers) {
     if (out[headers[i]] === -1 && ADDED_LATER[headers[i]]) {
       head.push(headers[i]);
       sheet.getRange(1, head.length).setValue(headers[i]);
+      if (sheet.getMaxColumns() >= head.length) sheet.getRange(1, head.length, sheet.getMaxRows(), 1).setNumberFormat('@'); // plain text: no number or date conversion
       out[headers[i]] = head.length - 1;
     }
     if (out[headers[i]] === -1) return null;
@@ -528,10 +769,10 @@ function folderName_(id, title) {
   return clean ? id + ' - ' + clean : id;
 }
 
-/** More than MAX_PER_MINUTE new "start" requests in one minute => busy. Called inside the lock. */
-function underRateLimit_() {
+/** More than MAX_PER_MINUTE new "start" requests in one minute => busy (own counter per page). Called inside the lock. */
+function underRateLimit_(prefix) {
   var cache = CacheService.getScriptCache();
-  var key = 'rl_' + Math.floor(Date.now() / 60000);
+  var key = (prefix || 'rl_') + Math.floor(Date.now() / 60000);
   var count = parseInt(cache.get(key) || '0', 10);
   if (count >= MAX_PER_MINUTE) return false;
   cache.put(key, String(count + 1), 120);

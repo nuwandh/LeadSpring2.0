@@ -3,7 +3,7 @@
 //   name      title
 //   date      date line shown to visitors
 //   time      optional time line shown next to the date (leave out when not known)
-//   link      external registration link. Leave '' until it is ready.
+//   link      external registration link. Leave '' until it is ready (kept once here, never repeated elsewhere).
 //   closesAt  ISO time (Sri Lanka, +05:30) when registration closes. null = not set yet.
 // Button: closesAt passed -> "Registration closed"; else no link -> "Opens soon"; else "Register".
 export const schedule = [
@@ -21,7 +21,7 @@ export const schedule = [
     description: 'Turning an idea into a viable business.',
     date: '21 Dec 2026',
     time: '7:00 PM to 8:30 PM',
-    link: '',
+    link: 'https://docs.google.com/forms/d/e/1FAIpQLSe2FcjgHzDcc9jyaH7h6-UlSchHarA_cBk2VYWJ2WNPr1zfdw/viewform?usp=header',
     closesAt: '2026-12-21T19:00:00+05:30',
   },
   {

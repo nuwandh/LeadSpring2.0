@@ -5,6 +5,12 @@
     },
     "api/pp/complete.js": {
       "maxDuration": 30
+    },
+    "api/pp/proposal-start.js": {
+      "maxDuration": 30
+    },
+    "api/pp/proposal-complete.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

@@ -2,6 +2,7 @@
 // Never log or return: APPS_SCRIPT_URL, FORM_TOKEN, TURNSTILE_SECRET_KEY, SIGNING_SECRET,
 // Google errors, or personal data.
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { CODE_ALPHABET, CODE_LENGTH } from '../../src/lib/validation.js'
 
 export const MAX_BODY_BYTES = 16 * 1024
 export const DEFAULT_DEADLINE = '2026-12-27T23:59:59+05:30'
@@ -132,4 +133,28 @@ export function verifyToken(token, now = Date.now()) {
   try { payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) } catch { return null }
   if (!payload || payload.v !== 1 || !Number.isFinite(payload.exp) || now > payload.exp) return null
   return payload
+}
+
+// ---- secret submission code ----
+// The code is derived from a random nonce (made with crypto.randomBytes when registration starts and kept in the
+// signed token) and SIGNING_SECRET, so it can only be rebuilt by this server and a repeated "complete" call gives
+// the same code. Only a keyed hash of it is stored (in the Sheet). The code itself is never stored or logged.
+// Characters are picked from a 31-character alphabet by rejection sampling (no modulo bias).
+export function deriveCode(teamId, nonce) {
+  let out = ''
+  for (let counter = 0; out.length < CODE_LENGTH && counter < 64; counter++) {
+    const block = createHmac('sha256', process.env.SIGNING_SECRET).update(`pp-code|${teamId}|${nonce}|${counter}`).digest()
+    for (const byte of block) {
+      if (byte < 248) { // 248 = 8 x 31
+        out += CODE_ALPHABET[byte % CODE_ALPHABET.length]
+        if (out.length === CODE_LENGTH) break
+      }
+    }
+  }
+  return out
+}
+
+// HMAC-SHA256 (hex) of "pp-hash|TEAMID|CODE" keyed with SIGNING_SECRET. apps-script/Code.gs (hashCode_) must match exactly.
+export function hashCode(teamId, code) {
+  return createHmac('sha256', process.env.SIGNING_SECRET).update(`pp-hash|${teamId}|${code}`).digest('hex')
 }

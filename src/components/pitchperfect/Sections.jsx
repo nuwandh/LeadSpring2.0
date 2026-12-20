@@ -48,6 +48,7 @@ export function PpHero() {
         </div>
         <div style={style('32px', '1s', '0.7s')} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
           <Button href={c.registerCta.href} disabled={c.registerCta.disabled}>{c.registerCta.label}</Button>
+          {c.submitCta.show && <Button href={c.submitCta.href} variant="ghost">{c.submitCta.label}</Button>}
           {c.booklet.show && (
             <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
           )}

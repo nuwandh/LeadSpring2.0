@@ -22,6 +22,9 @@ async function postJson(path, body) {
 
 export const startRequest = (body) => postJson('/api/pp/start', body)
 export const completeRequest = (token) => postJson('/api/pp/complete', { token })
+// Proposal page (team ID + secret code)
+export const proposalStartRequest = (body) => postJson('/api/pp/proposal-start', body)
+export const proposalCompleteRequest = (token) => postJson('/api/pp/proposal-complete', { token })
 
 // ---------------------------------------------------------------- file checks (by content, not just by name)
 

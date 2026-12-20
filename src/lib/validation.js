@@ -22,6 +22,17 @@ export const PROTOTYPE_TYPES = [
 ]
 export const PROTOTYPE_OTHER = 'Other'
 
+// Secret submission code: 12 characters from an alphabet with no 0, O, 1, I or L, shown as XXXX-XXXX-XXXX.
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // 31 characters
+export const CODE_LENGTH = 12
+export const TEAM_ID_RE = /^PP26-[0-9]{3,}$/
+// 'abcd efgh-jkmn' -> 'ABCDEFGHJKMN', or null when it is not a valid code.
+export function normaliseCode(raw) {
+  const s = String(raw || '').toUpperCase().replace(/[\s-]/g, '')
+  return s.length === CODE_LENGTH && [...s].every((ch) => CODE_ALPHABET.includes(ch)) ? s : null
+}
+export const formatCode = (s) => String(s).match(/.{1,4}/g).join('-')
+
 const EMAIL_MSG = 'Enter a valid email, e.g. name@example.com.'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/
 const hasControl = (v) => [...String(v)].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
@@ -76,7 +87,7 @@ const str = (x) => (typeof x === 'string' ? x.trim() : '')
 
 /**
  * Validates a registration start request.
- * Input:  { teamName, projectTitle, consent, prototypeType (optional), prototypeOther (only for "Other"), proposal:{name,size}, members:[{name,university,whatsapp,email,photo:{type,size}}] }
+ * Input:  { teamName, projectTitle, consent, prototypeType (optional), prototypeOther (only for "Other"), proposal:{name,size} (optional), members:[{name,university,whatsapp,email,photo:{type,size}}] }
  * Output: { errors, clean }. errors is { fieldKey: message } (keys like "members.0.email"); clean is only used when errors is empty.
  * clean:  { teamName, projectTitle, proposalSize, prototypeType, prototypeOther, members:[{name,university,whatsapp,email,photoType,photoSize}] }
  */
@@ -105,10 +116,12 @@ export function validateStart(p) {
     } // for any other type the text is ignored
   }
 
-  const proposalErr = checkProposal(src.proposal)
-  if (proposalErr) errors.proposal = proposalErr
-  else clean.proposalSize = src.proposal.size
-
+  // The proposal PDF is OPTIONAL at registration (it can be submitted later on the proposal page).
+  if (src.proposal !== undefined && src.proposal !== null) {
+    const proposalErr = checkProposal(src.proposal)
+    if (proposalErr) errors.proposal = proposalErr
+    else clean.proposalSize = src.proposal.size
+  }
   const list = Array.isArray(src.members) ? src.members : null
   if (!list || list.length < LIMITS.minMembers || list.length > LIMITS.maxMembers) {
     errors.members = `A team needs ${LIMITS.minMembers} to ${LIMITS.maxMembers} members.`
@@ -141,5 +154,24 @@ export function validateStart(p) {
     }
     clean.members.push(out)
   })
+  return { errors, clean }
+}
+
+/**
+ * Validates a proposal submission (the secret-code page).
+ * Input:  { teamId, code, proposal:{name,size} }
+ * Output: { errors, clean:{ teamId, code (12 characters, no hyphens), proposalSize } }
+ */
+export function validateProposalSubmit(p) {
+  const src = p && typeof p === 'object' ? p : {}
+  const errors = {}
+  const clean = { teamId: str(src.teamId).toUpperCase(), code: '', proposalSize: 0 }
+  if (!TEAM_ID_RE.test(clean.teamId)) errors.teamId = 'Enter your team ID, for example PP26-001.'
+  const code = normaliseCode(src.code)
+  if (!code) errors.code = 'Enter your 12-character secret code, for example ABCD-EFGH-JKMN.'
+  else clean.code = code
+  const pe = checkProposal(src.proposal)
+  if (pe) errors.proposal = pe
+  else clean.proposalSize = src.proposal.size
   return { errors, clean }
 }

@@ -1,6 +1,8 @@
 // POST /api/pp/start: validates a Pitch Perfect registration and asks Apps Script for the team ID,
 // the Drive folder and one resumable upload link per file.
+// The proposal PDF is optional: without one, only the photo links are made.
 // Returns { ok:true, token, uploads:[{role,url}] } or { ok:false, code, fields? }. Nothing else.
+import { randomBytes } from 'node:crypto'
 import { validateStart } from '../../src/lib/validation.js'
 import {
   send, readBody, allowedOrigin, isClosed, serverConfig, clientIp, verifyTurnstile,
@@ -55,7 +57,7 @@ export default async function handler(req, res) {
         origin,
         teamName: clean.teamName,
         projectTitle: clean.projectTitle,
-        proposalSize: clean.proposalSize,
+        proposalSize: clean.proposalSize, // 0 = no proposal chosen yet
         prototypeType: clean.prototypeType, // optional; "No prototype yet" by default
         prototypeOther: clean.prototypeOther, // empty unless the type is "Other"
         members: clean.members,
@@ -66,7 +68,7 @@ export default async function handler(req, res) {
     }
 
     // 9) Build the response from what Apps Script created. Anything unexpected fails closed.
-    const expected = 1 + clean.members.length
+    const expected = (clean.proposalSize > 0 ? 1 : 0) + clean.members.length // the proposal is optional
     const good =
       up && up.ok === true && /^PP26-[0-9]{3,}$/.test(String(up.teamId)) && Array.isArray(up.uploads) && up.uploads.length === expected &&
       up.uploads.every((u) => u && typeof u.role === 'string' && typeof u.name === 'string' && Number.isInteger(u.size) && typeof u.url === 'string' && u.url.startsWith(SESSION_PREFIX))
@@ -76,7 +78,7 @@ export default async function handler(req, res) {
     }
     const iat = Date.now()
     const exp = iat + TOKEN_TTL_MS
-    const token = signToken({ v: 1, tid: up.teamId, iat, exp, files: up.uploads.map((u) => ({ r: u.role, n: u.name, s: u.size })) })
+    const token = signToken({ v: 1, tid: up.teamId, n: randomBytes(16).toString('hex'), iat, exp, files: up.uploads.map((u) => ({ r: u.role, n: u.name, s: u.size })) })
     return send(res, 200, { ok: true, token, expiresAt: exp, uploads: up.uploads.map((u) => ({ role: u.role, url: u.url })) })
   } catch {
     console.error('Unexpected error in /api/pp/start.')

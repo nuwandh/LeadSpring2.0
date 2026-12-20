@@ -5,6 +5,7 @@ import HomePage from './components/pages/HomePage.jsx'
 import WebinarsPage from './components/pages/WebinarsPage.jsx'
 import PitchPerfectPage from './components/pages/PitchPerfectPage.jsx'
 import RegisterPage from './components/pages/RegisterPage.jsx'
+import SubmitPage from './components/pages/SubmitPage.jsx'
 
 // No router library: the page is chosen from the URL path. vercel.json rewrites every path listed
 // here to index.html so a refresh works. Keep this table and the rewrites in vercel.json in step.
@@ -13,6 +14,7 @@ const routes = {
   '/webinars': WebinarsPage,
   '/pitch-perfect': PitchPerfectPage,
   '/pitch-perfect/register': RegisterPage,
+  '/pitch-perfect/submit': SubmitPage,
 }
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'

@@ -15,14 +15,14 @@
     <script>
       // Opening animation: plays when a visitor ARRIVES from outside the site (a link on another site, a typed
       // address, a bookmark, a new tab), every time. It does not play when moving between pages of this site
-      // (the referrer is then this site), never on /pitch-perfect/register, never with reduced motion.
+      // (the referrer is then this site), never on /pitch-perfect/register or /pitch-perfect/submit, never with reduced motion.
       // Nothing is stored. If anything fails, the animation is simply skipped.
       try {
         var ref = document.referrer;
         var fromInside = ref ? new URL(ref).origin === location.origin : false;
         var path = location.pathname.replace(/\/+$/, "").toLowerCase();
         var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!fromInside && !calm && path !== "/pitch-perfect/register") document.documentElement.classList.add("intro-on");
+        if (!fromInside && !calm && path !== "/pitch-perfect/register" && path !== "/pitch-perfect/submit") document.documentElement.classList.add("intro-on");
       } catch (e) {}
     </script>
     <style>
