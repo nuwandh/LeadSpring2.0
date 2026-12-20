@@ -44,6 +44,11 @@ export default function EventCards() {
                 <h3 className="font-headline font-medium text-3xl lg:text-4xl text-heading mb-3">{c.title}</h3>
                 <p className="font-body font-light text-base lg:text-[17px] leading-[1.7] text-body mb-8 flex-1">{c.text}</p>
                 <Button href={c.cta.href} variant="small">{c.cta.label}</Button>
+                {c.sub && (
+                  <a href={c.sub.href} className="mt-4 font-body text-sm text-gold underline underline-offset-4 decoration-gold/40 hover:decoration-gold transition-colors">
+                    {c.sub.label} <span aria-hidden="true">→</span>
+                  </a>
+                )}
               </article>
             ),
           )}

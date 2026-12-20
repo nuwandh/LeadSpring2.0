@@ -185,6 +185,7 @@ export const ppPage = {
     gold: 'Pitch Perfect',
     after: '',
     closes: 'Submissions close 27 December 2026',
+    submitLink: 'Already registered? Submit your proposal →',
     bookletLink: 'Read the booklet (PDF)',
     rulesLink: { label: 'Read the competition rules', href: '/pitch-perfect' },
     beforeTitle: 'Before you start',
@@ -298,6 +299,7 @@ export const ppForm = {
 
 // ---- /pitch-perfect/submit (proposal page) ----
 export const ppSubmitPage = {
+  href: '/pitch-perfect/submit',
   docTitle: 'Submit your proposal | Pitch Perfect | Lead Spring 2.0',
   badge: 'ROUND 01',
   before: 'Submit your',

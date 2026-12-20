@@ -1,5 +1,5 @@
 // All editable site text lives in src/content. Unknown facts = "To be announced".
-import { registrationOpen, registrationSoonLabel } from './pitchperfect.js'
+import { registrationOpen, registrationSoonLabel, proposalPortalOpen } from './pitchperfect.js'
 
 // When registration is closed (registrationOpen = false in pitchperfect.js) every register button shows
 // "Registration opens soon" and is not clickable.
@@ -26,6 +26,7 @@ export const nav = [
     children: [
       { label: 'Webinar Series', href: '/webinars' },
       { label: 'Pitch Perfect', href: '/pitch-perfect' },
+      ...(proposalPortalOpen ? [{ label: 'Submit Proposal', href: '/pitch-perfect/submit' }] : []), // only while the proposal page is open
       { label: 'Discover Track (Coming soon)', disabled: true }, // teaser only: no page, no link
     ],
   },
@@ -105,6 +106,7 @@ export const homeCards = {
       title: 'Pitch Perfect',
       text: 'From Ideas to Impact: a pitching competition for undergraduates.',
       cta: { label: 'View Pitch Perfect', href: '/pitch-perfect' },
+      sub: proposalPortalOpen ? { label: 'Submit proposal', href: '/pitch-perfect/submit' } : null, // small text link under the button
     },
     // Teaser only. Not clickable. Do not add a date, venue, time or activities here.
     {

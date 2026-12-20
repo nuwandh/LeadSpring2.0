@@ -1,4 +1,4 @@
-import { ppPage as c, registrationOpen, registrationRules } from '../../content/pitchperfect.js'
+import { ppPage as c, registrationOpen, registrationRules, proposalPortalOpen, ppSubmitPage } from '../../content/pitchperfect.js'
 import SiteLayout from '../layout/SiteLayout.jsx'
 import PageHero from '../ui/PageHero.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
@@ -22,6 +22,11 @@ export default function RegisterPage() {
     <SiteLayout title={r.docTitle}>
       <PageHero compact badge={r.badge} before={r.before} gold={r.gold} after={r.after}>
         <p className="font-body text-sm sm:text-base font-medium uppercase tracking-[0.12em] text-gold">{r.closes}</p>
+        {proposalPortalOpen && (
+          <p className="mt-4">
+            <a href={ppSubmitPage.href} className="font-body text-base font-medium text-gold underline underline-offset-4 decoration-gold/50 hover:decoration-gold transition-colors">{r.submitLink}</a>
+          </p>
+        )}
         <p className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           <a href={r.rulesLink.href} className={linkCls}>{r.rulesLink.label}</a>
           {c.booklet.show && (
