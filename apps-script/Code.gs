@@ -423,7 +423,7 @@ function completeLocked_(teamId, want, codeHash) {
           '',
           'Team ID: ' + teamId,
           '',
-          'Please keep this ID. Team members and team details are locked after registering. To submit or replace your proposal before the deadline, use the proposal page with your team ID and secret code (lost your code? contact the Program Co-Leads). For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 25 December 2026:',
+          'Please keep this ID. Team members and team details are locked after registering. To submit or replace your proposal before the deadline, use the proposal page with your team ID and secret code (lost your code? contact the Program Co-Leads). For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 1 January 2027:',
           CONTACT_LINES,
           '',
           'LeadSpring 2.0'

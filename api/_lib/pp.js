@@ -5,7 +5,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { CODE_ALPHABET, CODE_LENGTH } from '../../src/lib/validation.js'
 
 export const MAX_BODY_BYTES = 16 * 1024
-export const DEFAULT_DEADLINE = '2026-12-27T23:59:59+05:30'
+export const DEFAULT_DEADLINE = '2026-12-31T23:59:59+05:30'
 export const TOKEN_TTL_MS = 2 * 60 * 60 * 1000 // 2 hours
 export const COMPLETE_GRACE_MS = 30 * 60 * 1000 // complete may finish 30 minutes after the deadline
 export const SESSION_PREFIX = 'https://www.googleapis.com/upload/drive/v3/files?'
