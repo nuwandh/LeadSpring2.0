@@ -27,6 +27,15 @@ export const registrationRules = [
   'For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 1 January 2027.',
 ]
 
+// Official WhatsApp group box (success screens) and the one-line link on /pitch-perfect.
+export const ppWhatsApp = {
+  title: 'Join our official WhatsApp group',
+  text: 'All future updates about Pitch Perfect will be shared here. Every team member should join.',
+  button: 'Join WhatsApp group',
+  line: 'Registered already?',
+  lineLink: 'Join our WhatsApp group for updates.',
+}
+
 export const ppPage = {
   docTitle: 'Pitch Perfect: From Ideas to Impact | Lead Spring 2.0',
   // The booklet is HIDDEN for now (BOOKLET_ON = false): no button or link on any page.
@@ -46,7 +55,7 @@ export const ppPage = {
     before: 'Pitch Perfect:',
     gold: 'From Ideas',
     after: 'to Impact',
-    closes: 'Submissions close 31 December 2026',
+    closes: 'Submissions close 3 January 2027',
     finale: 'Grand Finale: 23 January 2027',
   },
 
@@ -57,8 +66,8 @@ export const ppPage = {
     after: '',
     items: [
       { date: '14 Dec 2026', text: 'Registration opened' },
-      { date: '31 Dec 2026', text: 'Submissions close' },
       { date: '1 Jan 2027', text: 'Final day for emergency team change requests' },
+      { date: '3 Jan 2027', text: 'Submissions close' },
       { date: '4 Jan 2027', text: 'Submissions handed over to the judges' },
       { date: '8 Jan 2027', text: 'Top 10 teams announced' },
       { date: '23 Jan 2027', text: 'Grand Finale before an expert judging panel', venue: true },
@@ -84,7 +93,7 @@ export const ppPage = {
     before: 'What to',
     gold: 'Submit',
     after: '',
-    intro: 'Submit one PDF proposal, maximum 20 MB. You can add it when you register or later on the proposal page, before 31 December 2026.',
+    intro: 'Submit one PDF proposal, maximum 20 MB. You can add it when you register or later on the proposal page, before 3 January 2027.',
     items: [
       { title: 'Proposal', text: 'A PDF of 12 to 15 pages including the cover page, A4 size.' },
     ],
@@ -150,7 +159,7 @@ export const ppPage = {
       { q: 'How long should the proposal be?', a: 'A PDF of 12 to 15 pages including the cover page, A4 size, in English.' },
       { q: 'Can I submit a link to my proposal?', a: 'No. Submit only your PDF proposal, uploaded on the registration form or on the proposal page. No external links.' },
       { q: 'My PDF is over 20 MB. What should I do?', a: 'Compress the PDF or reduce the size of the images in it, keeping the text clear.' },
-      { q: 'Can we register without a proposal?', a: 'Yes. Register now and submit your proposal on the proposal page before 31 December 2026. Teams without a proposal by the deadline will not be evaluated.' },
+      { q: 'Can we register without a proposal?', a: 'Yes. Register now and submit your proposal on the proposal page before 3 January 2027. Teams without a proposal by the deadline will not be evaluated.' },
       { q: 'When should we upload?', a: 'Upload early, at least 12 to 24 hours before closing.' },
       { q: 'Can we register more than once?', a: 'No. Each team can register only once.' },
       { q: 'Can we change our team or members after registering?', a: 'No. Team members and team details are locked after you register, so please check them before you press Register.' },
@@ -164,6 +173,7 @@ export const ppPage = {
         a: 'Proposals stay confidential. The organisers may use team names, project titles and public summaries for promotion unless your team opts out in writing.',
       },
       { q: 'Who gets certificates?', a: 'Certificates go to the Top 10 finalists, with extra winner certificates for the top 3. A Round 01 submission alone does not earn a certificate.' },
+      { q: 'How will we get updates?', a: 'Join our official WhatsApp group. All Pitch Perfect updates will be shared there.' },
       { q: 'Who judges the Grand Finale?', a: 'An expert judging panel.' },
     ],
   },
@@ -184,7 +194,7 @@ export const ppPage = {
     before: 'Register for',
     gold: 'Pitch Perfect',
     after: '',
-    closes: 'Submissions close 31 December 2026',
+    closes: 'Submissions close 3 January 2027',
     submitLink: 'Already registered? Submit your proposal →',
     bookletLink: 'Read the booklet (PDF)',
     rulesLink: { label: 'Read the competition rules', href: '/pitch-perfect' },
@@ -193,7 +203,7 @@ export const ppPage = {
       'Teams have 1 to 4 members. Member 1 is the team leader.',
       'A business proposal is enough. A working prototype or MVP is highly encouraged where possible, but optional.',
       'Each member needs a professional photo (JPG or PNG, up to 5 MB).',
-      'Your PDF proposal (up to 20 MB) is optional now. You can submit it later on the proposal page, before 31 December 2026.',
+      'Your PDF proposal (up to 20 MB) is optional now. You can submit it later on the proposal page, before 3 January 2027.',
       'Keep this page open until you see your team ID, then take a screenshot of it.',
     ],
     rulesTitle: 'Registration rules',
@@ -218,7 +228,7 @@ export const ppPage = {
 // ---- Registration form (Phase 5) ----
 // Browser-side deadline, only used to hide the form and show "Submissions are closed".
 // The server (PP_DEADLINE on Vercel) is the real check. Keep both the same.
-export const submissionsCloseAt = '2026-12-31T23:59:59+05:30'
+export const submissionsCloseAt = '2027-01-03T23:59:59+05:30'
 
 export const ppForm = {
   intro: 'Fill in your details, choose your files, then press Register. Keep this page open until the upload finishes.',
@@ -281,14 +291,14 @@ export const ppForm = {
     next: {
       tag: 'Next step',
       title: 'Submit your proposal',
-      none: ['You registered without a proposal. Submit it before ', '31 December 2026', ' using your team ID and secret code.'],
-      failed: ['Your proposal upload did not finish. You are registered, so submit it before ', '31 December 2026', ' using your team ID and secret code.'],
+      none: ['You registered without a proposal. Submit it before ', '3 January 2027', ' using your team ID and secret code.'],
+      failed: ['Your proposal upload did not finish. You are registered, so submit it before ', '3 January 2027', ' using your team ID and secret code.'],
       button: 'Submit your proposal now',
       note: 'Teams without a proposal by the deadline will not be evaluated.',
     },
     received: {
       title: 'Proposal received',
-      text: ['Your proposal is saved. You can replace it with a new PDF until ', '31 December 2026', ', using your team ID and secret code.'],
+      text: ['Your proposal is saved. You can replace it with a new PDF until ', '3 January 2027', ', using your team ID and secret code.'],
       button: 'Replace proposal',
     },
   },
@@ -319,7 +329,7 @@ export const ppSubmitPage = {
   before: 'Submit your',
   gold: 'Proposal',
   after: '',
-  closes: 'Submissions close 31 December 2026',
+  closes: 'Submissions close 3 January 2027',
   intro: 'Enter the team ID and secret code you received when you registered, then choose your PDF proposal (A4, 12 to 15 pages including the cover page, up to 20 MB). Sending a new PDF replaces the old one, until the deadline. Lost your code? Contact the Program Co-Leads.',
   soonTitle: 'Proposal submissions open soon',
   soonNote: 'This page will accept proposals when submissions open.',

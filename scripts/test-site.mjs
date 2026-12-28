@@ -169,7 +169,7 @@ check('API forwards the prototype fields', /prototypeType/.test(read('api/pp/sta
 check('new sheet columns are appended at the END of the header list (older columns never move)', /'Prototype Type', 'Prototype Details',[^\n]*\n\s*'Proposal Status', 'Proposal Submitted At', 'Code Hash', 'Failed Attempts', 'Locked Until'[^\n]*\n\]/.test(read('apps-script/Code.gs')) && /'Folder ID', 'Proposal File ID', 'Confirmation Email'/.test(read('apps-script/Code.gs')))
 check('proposal: 12 to 15 pages, A4, English, 20 MB, 6 sections', /12 to 15/.test(ppAll) && /A4/.test(ppAll) && /English/.test(ppAll) && /20 MB/.test(ppAll) && ppPage.submit.proposal.length === 6)
 check('no code counts PDF pages (page limit is text only)', !/page ?count|numPages|pdf-lib|pdfjs/i.test(read('src/lib/validation.js') + formSrc + read('api/pp/start.js') + read('apps-script/Code.gs')))
-check('deadline is shown as 31 December 2026 with no time', /31 December 2026/.test(ppAll) && !/11:59|23:59/.test(ppAll))
+check('deadline is shown as 3 January 2027 with no time', /3 January 2027/.test(ppAll) && !/11:59|23:59/.test(ppAll))
 check('webinar 02 is Beyond Checkmate (From Idea to Enterprise), 21 Dec 2026, 7:00 PM to 8:30 PM', schedule[1].name === 'Beyond Checkmate (From Idea to Enterprise)' && schedule[1].date === '21 Dec 2026' && schedule[1].time === '7:00 PM to 8:30 PM')
 check('webinars page tagline is "Forge: Make Your Move, Shape Your Future" and appears nowhere else', webinarsPage.tagline === 'Forge: Make Your Move, Shape Your Future' && !/Forge: Make/.test(JSON.stringify({ homeCards, ppPage, hero, ppForm })))
 const wt = ppPage.judging.criteria
@@ -193,7 +193,7 @@ check('the submit page says "Proposal submissions open soon" while the switch is
 check('the proposal page asks for Team ID, Secret code, one PDF and Turnstile', /teamId/.test(read('src/components/registration/ProposalForm.jsx')) && /code/.test(read('src/components/registration/ProposalForm.jsx')) && /TurnstileWidget/.test(read('src/components/registration/ProposalForm.jsx')) && /accept="\.pdf/.test(read('src/components/registration/ProposalForm.jsx')))
 check('wrong team ID or code says exactly "Team ID or code is incorrect" (never reveals if the team exists)', /^Team ID or code is incorrect\./.test(ppSubmitPage.msg.denied) && !/exist|not found|locked for this team/i.test(ppSubmitPage.msg.denied))
 check('success screen: screenshot line and "cannot show it again" are inside the code box; both buttons go to /pitch-perfect/submit', ppForm.successCode.shot === 'Take a screenshot now.' && /We cannot show it again\./.test(ppForm.successCode.warn) && !('linkNote' in ppForm.successCode) && !('shot' in ppForm.success) && (read('src/components/registration/Panels.jsx').match(/href="\/pitch-perfect\/submit"/g) || []).length === 2)
-check('success screen next-step and proposal-received texts are exactly as agreed', ppForm.successCode.next.none.join('') === 'You registered without a proposal. Submit it before 31 December 2026 using your team ID and secret code.' && ppForm.successCode.next.failed.join('') === 'Your proposal upload did not finish. You are registered, so submit it before 31 December 2026 using your team ID and secret code.' && ppForm.successCode.next.button === 'Submit your proposal now' && ppForm.successCode.received.button === 'Replace proposal' && ppForm.successCode.received.text.join('') === 'Your proposal is saved. You can replace it with a new PDF until 31 December 2026, using your team ID and secret code.')
+check('success screen next-step and proposal-received texts are exactly as agreed', ppForm.successCode.next.none.join('') === 'You registered without a proposal. Submit it before 3 January 2027 using your team ID and secret code.' && ppForm.successCode.next.failed.join('') === 'Your proposal upload did not finish. You are registered, so submit it before 3 January 2027 using your team ID and secret code.' && ppForm.successCode.next.button === 'Submit your proposal now' && ppForm.successCode.received.button === 'Replace proposal' && ppForm.successCode.received.text.join('') === 'Your proposal is saved. You can replace it with a new PDF until 3 January 2027, using your team ID and secret code.')
 check('code is never put in a URL, storage or a log', !/localStorage|sessionStorage|location\.(search|hash)|\?code=|searchParams/.test(read('src/components/registration/ProposalForm.jsx') + read('src/components/registration/Panels.jsx') + read('src/components/registration/PitchPerfectForm.jsx')) && !/console\.(log|error|warn)\([^)]*(code|hash)/i.test(read('api/pp/complete.js') + read('api/pp/proposal-start.js') + read('api/pp/proposal-complete.js') + read('api/_lib/pp.js')))
 check('only a keyed hash is stored: the API hashes with SIGNING_SECRET, Apps Script never writes the plain code', /createHmac\('sha256', process\.env\.SIGNING_SECRET\)/.test(read('api/_lib/pp.js')) && !/setValue\(code\)|\['Code'\]/.test(read('apps-script/Code.gs')))
 check('Apps Script locks after 5 wrong codes for 30 minutes and compares in constant time', /MAX_WRONG_CODES = 5/.test(read('apps-script/Code.gs')) && /LOCK_MINUTES = 30/.test(read('apps-script/Code.gs')) && /safeEqual_\(stored, codeHash\)/.test(read('apps-script/Code.gs')))
@@ -204,6 +204,21 @@ if (existsSync(new URL('../dist', import.meta.url))) {
   const built = walk('dist').filter((f) => /\.(js|html|css|json)$/.test(f)).map(read).join('\n')
   check('built site contains no secret names or the Apps Script address', !/APPS_SCRIPT_URL|FORM_TOKEN|SIGNING_SECRET|TURNSTILE_SECRET|script\.google\.com|macros\/s\//.test(built))
 }
+
+
+// ---- WhatsApp group (added with the 3 Jan 2027 deadline) ----
+{
+  const { whatsappGroupUrl } = await import('../src/content/event.js')
+  const { ppWhatsApp } = await import('../src/content/pitchperfect.js')
+  const panels = read('src/components/registration/Panels.jsx')
+  const hits = () => srcFiles.filter((f) => read(f).includes('chat.whatsapp.com')).length
+  check('WhatsApp link is stored once (src/content/event.js) and nowhere else in src', whatsappGroupUrl === 'https://chat.whatsapp.com/JBFOdTxyHWWG9ToUOfzUoR' && hits() === 1)
+  check('WhatsApp box text is exactly as agreed', ppWhatsApp.title === 'Join our official WhatsApp group' && ppWhatsApp.text === 'All future updates about Pitch Perfect will be shared here. Every team member should join.' && ppWhatsApp.button === 'Join WhatsApp group')
+  check('WhatsApp links open in a new tab with noopener noreferrer, box sits between the next-step box and "Please remember"', /target="_blank" rel="noopener noreferrer"/.test(panels) && panels.indexOf('<WhatsAppBox />') > panels.indexOf('c.next.button') && panels.indexOf('<WhatsAppBox />') < panels.indexOf('s.rulesTitle'))
+  check('WhatsApp box is on the proposal success screen and the /pitch-perfect hero line exists', /<WhatsAppBox compact/.test(read('src/components/registration/ProposalForm.jsx')) && /ppWhatsApp\.lineLink/.test(read('src/components/pitchperfect/Sections.jsx')))
+  check('FAQ has "How will we get updates?"', ppPage.faq.items.some((i) => i.q === 'How will we get updates?' && i.a === 'Join our official WhatsApp group. All Pitch Perfect updates will be shared there.'))
+}
+
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

@@ -223,6 +223,19 @@ r = await post('/api/pp/start', valid())
 check('an unreadable PP_DEADLINE closes start (fail closed)', is(r, 403, 'closed'), show(r))
 r = await post('/api/pp/complete', { token })
 check('an unreadable PP_DEADLINE closes complete (fail closed)', is(r, 403, 'closed'), show(r))
+// The built-in deadline (no PP_DEADLINE): 3 January 2027, 23:59:59 Sri Lanka time. Date.now is faked only around these calls.
+setEnv()
+const realNow = Date.now
+const atClock = async (iso, fn) => { Date.now = () => Date.parse(iso); try { return await fn() } finally { Date.now = realNow } }
+const notClosed = (x) => x.json && x.json.code !== 'closed'
+r = await atClock('2027-01-03T23:50:00+05:30', () => post('/api/pp/start', valid()))
+check('start on 3 Jan 2027 (before 23:59:59) is accepted', notClosed(r), show(r))
+r = await atClock('2027-01-04T00:00:01+05:30', () => post('/api/pp/start', valid()))
+check('start just after the 3 Jan 2027 deadline is refused', is(r, 403, 'closed'), show(r))
+r = await atClock('2027-01-04T00:10:00+05:30', () => post('/api/pp/complete', { token: mkToken(Date.parse('2027-01-03T23:30:00+05:30'), Date.parse('2027-01-04T01:00:00+05:30')) }))
+check('complete 10 min after 3 Jan 2027 with a token issued before it is accepted (30-minute grace)', notClosed(r) && r.json.code !== 'invalid', show(r))
+r = await atClock('2027-01-04T00:40:00+05:30', () => post('/api/pp/complete', { token: mkToken(Date.parse('2027-01-03T23:30:00+05:30'), Date.parse('2027-01-04T01:00:00+05:30')) }))
+check('complete 40 min after 3 Jan 2027 is refused', is(r, 403, 'closed'), show(r))
 setEnv()
 r = await post('/api/pp/complete', { token: 'garbage' })
 check('complete with a garbage token is refused', is(r, 400, 'invalid'), show(r))

@@ -1,4 +1,5 @@
-import { ppPage as c } from '../../content/pitchperfect.js'
+import { ppPage as c, ppWhatsApp } from '../../content/pitchperfect.js'
+import { whatsappGroupUrl } from '../../content/event.js'
 import { contacts } from '../../content/contacts.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
@@ -53,6 +54,10 @@ export function PpHero() {
             <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
           )}
         </div>
+        <p style={style('32px', '1s', '0.78s')} className="hero-in font-body text-sm text-body mt-5">
+          {ppWhatsApp.line}{' '}
+          <a href={whatsappGroupUrl} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4 hover:text-heading">{ppWhatsApp.lineLink}</a>
+        </p>
       </div>
     </section>
   )

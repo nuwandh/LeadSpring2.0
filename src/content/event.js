@@ -6,6 +6,9 @@ import { registrationOpen, registrationSoonLabel, proposalPortalOpen } from './p
 const registerLabel = registrationOpen ? 'Register for Pitch Perfect' : registrationSoonLabel
 export const TBA = 'To be announced'
 
+// Official Pitch Perfect WhatsApp group. The invite link lives only here.
+export const whatsappGroupUrl = 'https://chat.whatsapp.com/JBFOdTxyHWWG9ToUOfzUoR'
+
 export const event = {
   name: 'Lead Spring 2.0',
   wordmark: 'LEAD SPRING 2.0',

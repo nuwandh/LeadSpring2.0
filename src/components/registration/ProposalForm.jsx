@@ -5,7 +5,7 @@ import { turnstileSiteKey } from '../../lib/turnstile.js'
 import { proposalStartRequest, proposalCompleteRequest, putFile, looksLikePdf, formatBytes } from '../../lib/ppRegister.js'
 import TurnstileWidget from './TurnstileWidget.jsx'
 import { Field, TextInput, FileBox, fieldId, labelCls } from './Fields.jsx'
-import { ClosedPanel, FailPanel, HelpNumbers } from './Panels.jsx'
+import { ClosedPanel, FailPanel, HelpNumbers, WhatsAppBox } from './Panels.jsx'
 
 const CLOSES_MS = Date.parse(submissionsCloseAt)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -176,6 +176,7 @@ export default function ProposalForm() {
         <div className="mt-6">
           <button type="button" className={ghostBtn} onClick={() => { setFile(null); setTeamId(''); setCode(''); setSubmitted(false); setTouched({}); setServerErrors({}); setNotice(''); setPhase('form') }}>{t.another}</button>
         </div>
+        <div className="mt-8 flex justify-center"><WhatsAppBox compact /></div>
         <HelpNumbers />
       </div>
     )
