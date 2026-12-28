@@ -76,8 +76,8 @@ const outlineBtn =
 const goldBtn =
   'inline-flex items-center justify-center gap-2 rounded-full min-h-14 w-full sm:w-auto px-8 py-4 font-body text-base font-semibold tracking-[0.04em] bg-gold text-page transition-all duration-200 hover:bg-[#d8b66d] hover:scale-[1.03] active:scale-[0.98] shadow-[0_0_28px_rgba(201,165,92,0.35)]'
 
-const WhatsAppIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
+const WhatsAppIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
     <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 4.54 0 8.23 3.69 8.23 8.23s-3.69 8.24-8.23 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z" />
   </svg>
 )
@@ -86,11 +86,26 @@ const WhatsAppIcon = () => (
 export function WhatsAppBox({ compact = false }) {
   const w = ppWhatsApp
   return (
-    <div data-testid="whatsapp-box" className={`w-full max-w-[34rem] rounded-2xl border border-violet/25 bg-violet/5 flex flex-col items-center text-center ${compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6'}`}>
-      <h4 className={`font-headline font-medium text-heading ${compact ? 'text-xl' : 'text-2xl'}`}>{w.title}</h4>
-      <p className={`font-body leading-[1.6] text-body mt-2 ${compact ? 'text-sm' : 'text-[15px]'}`}>{w.text}</p>
-      <a href={whatsappGroupUrl} target="_blank" rel="noopener noreferrer" className={`${outlineBtn} ${compact ? 'mt-3' : 'mt-4'}`}>
-        <WhatsAppIcon />{w.button}
+    <div
+      data-testid="whatsapp-box"
+      className={`relative w-full max-w-[34rem] overflow-hidden rounded-2xl border border-[#25D366]/35 bg-[linear-gradient(135deg,rgba(37,211,102,0.10),rgba(123,92,250,0.07)_60%,rgba(13,10,28,0.6))] shadow-[0_0_36px_rgba(37,211,102,0.12)] flex flex-col items-center text-center ${compact ? 'p-5 gap-3' : 'p-6 sm:p-7 gap-4'}`}
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-[#25D366]/15 blur-3xl" />
+      <span className={`relative inline-flex items-center justify-center rounded-full border border-[#25D366]/50 bg-[#25D366]/15 text-[#25D366] shadow-[0_0_22px_rgba(37,211,102,0.3)] ${compact ? 'h-11 w-11' : 'h-14 w-14'}`}>
+        <WhatsAppIcon size={compact ? 24 : 30} />
+      </span>
+      <div className="relative">
+        <h4 className={`font-headline font-medium text-heading ${compact ? 'text-xl' : 'text-2xl sm:text-3xl'}`}>{w.title}</h4>
+        <p className={`font-body font-light leading-[1.65] text-body mt-2 max-w-[42ch] mx-auto ${compact ? 'text-sm' : 'text-[15px]'}`}>{w.text}</p>
+      </div>
+      <a
+        href={whatsappGroupUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative inline-flex items-center justify-center gap-2.5 rounded-full min-h-12 px-7 py-3 font-body text-sm font-semibold tracking-[0.05em] border-2 border-[#25D366]/70 text-heading transition-all duration-200 hover:border-[#25D366] hover:bg-[#25D366]/10 hover:shadow-[0_0_24px_rgba(37,211,102,0.3)] active:scale-[0.98]"
+      >
+        <span className="text-[#25D366]"><WhatsAppIcon size={20} /></span>{w.button}
+        <ArrowIcon />
       </a>
     </div>
   )

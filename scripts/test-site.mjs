@@ -214,7 +214,7 @@ if (existsSync(new URL('../dist', import.meta.url))) {
   const hits = () => srcFiles.filter((f) => read(f).includes('chat.whatsapp.com')).length
   check('WhatsApp link is stored once (src/content/event.js) and nowhere else in src', whatsappGroupUrl === 'https://chat.whatsapp.com/JBFOdTxyHWWG9ToUOfzUoR' && hits() === 1)
   check('WhatsApp box text is exactly as agreed', ppWhatsApp.title === 'Join our official WhatsApp group' && ppWhatsApp.text === 'All future updates about Pitch Perfect will be shared here. Every team member should join.' && ppWhatsApp.button === 'Join WhatsApp group')
-  check('WhatsApp links open in a new tab with noopener noreferrer, box sits between the next-step box and "Please remember"', /target="_blank" rel="noopener noreferrer"/.test(panels) && panels.indexOf('<WhatsAppBox />') > panels.indexOf('c.next.button') && panels.indexOf('<WhatsAppBox />') < panels.indexOf('s.rulesTitle'))
+  check('WhatsApp links open in a new tab with noopener noreferrer, box sits between the next-step box and "Please remember"', /target="_blank"\s+rel="noopener noreferrer"/.test(panels) && panels.indexOf('<WhatsAppBox />') > panels.indexOf('c.next.button') && panels.indexOf('<WhatsAppBox />') < panels.indexOf('s.rulesTitle'))
   check('WhatsApp box is on the proposal success screen and the /pitch-perfect hero line exists', /<WhatsAppBox compact/.test(read('src/components/registration/ProposalForm.jsx')) && /ppWhatsApp\.lineLink/.test(read('src/components/pitchperfect/Sections.jsx')))
   check('FAQ has "How will we get updates?"', ppPage.faq.items.some((i) => i.q === 'How will we get updates?' && i.a === 'Join our official WhatsApp group. All Pitch Perfect updates will be shared there.'))
 }
