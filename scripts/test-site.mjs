@@ -220,5 +220,17 @@ if (existsSync(new URL('../dist', import.meta.url))) {
 }
 
 
+// ---- "Proposal not ready yet?" callout ----
+{
+  const { ppCallout } = await import('../src/content/pitchperfect.js')
+  const { contacts } = await import('../src/content/contacts.js')
+  const cal = read('src/components/ui/RegisterCallout.jsx')
+  check('callout text is exactly as agreed', ppCallout.tag === 'Proposal not ready yet?' && ppCallout.title === 'Register your team now' && ppCallout.button === 'Register your team' && ppCallout.steps[0].text === 'Interested? Secure your spot now. You can upload your proposal later, before 3 January 2027, using your team ID and secret code.' && ppCallout.steps[1].button === 'Join WhatsApp group' && ppCallout.steps[2].text === 'Questions? Contact the Program Co-Leads.')
+  check('callout takes the WhatsApp link and Co-Lead numbers from content (no numbers typed in the component)', /whatsappGroupUrl/.test(cal) && /contacts\.filter/.test(cal) && !/\+94|chat\.whatsapp/.test(cal) && contacts.filter((c) => c.role === 'Program Co-Lead').length === 2)
+  check('callout button and step 1 text are hidden when registrationOpen is false; one filled button only', /registrationOpen && \(\s*<div/.test(cal) && /\{registrationOpen && <p/.test(cal) && (cal.match(/<Button /g) || []).length === 1)
+  check('callout is on /pitch-perfect (after the hero), the home page (own section) and the register page note', /<PpHero \/>\s*<PpCallout \/>/.test(read('src/components/pages/PitchPerfectPage.jsx')) && /<EventCards \/>\s*<HomeCallout \/>/.test(read('src/components/pages/HomePage.jsx')) && /ppCallout\.registerNote/.test(read('src/components/pages/RegisterPage.jsx')) && ppCallout.registerNote === 'No proposal yet? You can still register now and upload it later, before 3 January 2027.')
+  check('register page checklist no longer repeats the "submit later" line', !ppPage.register.before_items.some((t) => /submit it later|later on the proposal page/i.test(t)))
+}
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

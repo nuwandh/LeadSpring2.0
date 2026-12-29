@@ -1,4 +1,4 @@
-import { ppPage as c, registrationOpen, registrationRules, proposalPortalOpen, ppSubmitPage } from '../../content/pitchperfect.js'
+import { ppPage as c, ppCallout, registrationOpen, registrationRules, proposalPortalOpen, ppSubmitPage } from '../../content/pitchperfect.js'
 import SiteLayout from '../layout/SiteLayout.jsx'
 import PageHero from '../ui/PageHero.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
@@ -63,6 +63,7 @@ export default function RegisterPage() {
 
           {registrationOpen ? (
             <div className="w-full min-w-0 p-5 sm:p-8 rounded-3xl frosted-glass">
+              <p data-testid="register-note" className="mb-6 rounded-xl border border-gold/40 bg-gold/5 px-4 py-3 font-body text-[15px] leading-[1.6] text-heading">{ppCallout.registerNote}</p>
               <PitchPerfectForm />
             </div>
           ) : (

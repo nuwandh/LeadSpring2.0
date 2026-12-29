@@ -36,6 +36,21 @@ export const ppWhatsApp = {
   lineLink: 'Join our WhatsApp group for updates.',
 }
 
+// "Proposal not ready yet?" callout: /pitch-perfect (full) and home page (compact lines).
+export const ppCallout = {
+  tag: 'Proposal not ready yet?',
+  title: 'Register your team now',
+  steps: [
+    { title: 'Register your team first.', text: 'Interested? Secure your spot now. You can upload your proposal later, before 3 January 2027, using your team ID and secret code.' },
+    { title: 'Join our official WhatsApp group.', text: 'Get all Pitch Perfect updates as they happen.', button: 'Join WhatsApp group' },
+    { title: 'Get in touch with us.', text: 'Questions? Contact the Program Co-Leads.' },
+  ],
+  compactLines: ['Register your team first.', 'Join our official WhatsApp group.', 'Contact the Program Co-Leads.'],
+  button: 'Register your team',
+  // One line above the registration form (shown only while registrationOpen).
+  registerNote: 'No proposal yet? You can still register now and upload it later, before 3 January 2027.',
+}
+
 export const ppPage = {
   docTitle: 'Pitch Perfect: From Ideas to Impact | Lead Spring 2.0',
   // The booklet is HIDDEN for now (BOOKLET_ON = false): no button or link on any page.
@@ -203,7 +218,6 @@ export const ppPage = {
       'Teams have 1 to 4 members. Member 1 is the team leader.',
       'A business proposal is enough. A working prototype or MVP is highly encouraged where possible, but optional.',
       'Each member needs a professional photo (JPG or PNG, up to 5 MB).',
-      'Your PDF proposal (up to 20 MB) is optional now. You can submit it later on the proposal page, before 3 January 2027.',
       'Keep this page open until you see your team ID, then take a screenshot of it.',
     ],
     rulesTitle: 'Registration rules',

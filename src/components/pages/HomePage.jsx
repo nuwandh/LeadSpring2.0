@@ -4,6 +4,7 @@ import Hero from '../sections/Hero.jsx'
 import Highlights from '../sections/Highlights.jsx'
 import About from '../sections/About.jsx'
 import EventCards from '../sections/EventCards.jsx'
+import HomeCallout from '../sections/HomeCallout.jsx'
 import Partners from '../sections/Partners.jsx'
 import Faq from '../sections/Faq.jsx'
 import Contact from '../sections/Contact.jsx'
@@ -16,6 +17,7 @@ export default function HomePage() {
       <Highlights />
       <About />
       <EventCards />
+      <HomeCallout />
       <Partners />
       <Faq />
       <Contact />
