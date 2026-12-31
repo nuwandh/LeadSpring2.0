@@ -84,7 +84,7 @@ export const ppPage = {
     gold: 'From Ideas',
     after: 'to Impact',
     closes: 'Submissions close 10 January 2027',
-    finale: 'Grand Finale: 210 January 2027',
+    finale: 'Grand Finale: 23 January 2027',
   },
 
   timeline: {
