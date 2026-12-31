@@ -2,6 +2,7 @@ import { ppPage as c, ppCallout, registrationOpen, registrationRules, proposalPo
 import SiteLayout from '../layout/SiteLayout.jsx'
 import PageHero from '../ui/PageHero.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
+import { DownloadLine } from '../ui/Downloads.jsx'
 import PitchPerfectForm from '../registration/PitchPerfectForm.jsx'
 import { PpHelp } from '../pitchperfect/Sections.jsx'
 
@@ -15,7 +16,7 @@ function Tick() {
 
 const linkCls = 'font-body text-sm text-gold underline underline-offset-4 decoration-gold/40 hover:decoration-gold transition-colors'
 
-// "/pitch-perfect/register": title, closing date, booklet link, a short checklist, the form, and the help numbers.
+// "/pitch-perfect/register": title, closing date, downloads, a short checklist, the form, and the help numbers.
 export default function RegisterPage() {
   const r = c.register
   return (
@@ -29,11 +30,6 @@ export default function RegisterPage() {
         )}
         <p className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           <a href={r.rulesLink.href} className={linkCls}>{r.rulesLink.label}</a>
-          {c.booklet.show && (
-            <a href={c.booklet.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
-              {r.bookletLink}<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
         </p>
       </PageHero>
 
@@ -64,6 +60,7 @@ export default function RegisterPage() {
           {registrationOpen ? (
             <div className="w-full min-w-0 p-5 sm:p-8 rounded-3xl frosted-glass">
               <p data-testid="register-note" className="mb-6 rounded-xl border border-gold/40 bg-gold/5 px-4 py-3 font-body text-[15px] leading-[1.6] text-heading">{ppCallout.registerNote}</p>
+              <DownloadLine text={r.downloadsLine} className="mb-6" />
               <PitchPerfectForm />
             </div>
           ) : (

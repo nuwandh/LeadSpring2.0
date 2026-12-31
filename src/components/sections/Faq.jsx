@@ -3,6 +3,7 @@ import { faq } from '../../content/faq.js'
 import { sections } from '../../content/event.js'
 import SectionHeading from '../ui/SectionHeading.jsx'
 import GridBackground from '../ui/GridBackground.jsx'
+import { DownloadLine } from '../ui/Downloads.jsx'
 
 export default function Faq({ items: source = faq, heading = sections.faq, id = 'faq' }) {
   const s = heading
@@ -52,6 +53,7 @@ export default function Faq({ items: source = faq, heading = sections.faq, id = 
                   <div className="overflow-hidden">
                     <div className="px-4 pb-5 lg:px-6 lg:pb-8 font-body font-light text-base lg:text-[17px] leading-[1.7] text-body max-w-[60ch]">
                       {item.a}
+                      {item.files && <DownloadLine files={item.files} className="mt-3" />}
                     </div>
                   </div>
                 </div>

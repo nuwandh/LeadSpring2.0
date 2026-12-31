@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ppSubmitPage as t, ppForm, submissionsCloseAt } from '../../content/pitchperfect.js'
+import { ppSubmitPage as t, ppForm, ppPage, submissionsCloseAt } from '../../content/pitchperfect.js'
 import { validateProposalSubmit } from '../../lib/validation.js'
 import { turnstileSiteKey } from '../../lib/turnstile.js'
 import { proposalStartRequest, proposalCompleteRequest, putFile, looksLikePdf, formatBytes } from '../../lib/ppRegister.js'
+import { DownloadLine } from '../ui/Downloads.jsx'
 import TurnstileWidget from './TurnstileWidget.jsx'
 import { Field, TextInput, FileBox, fieldId, labelCls } from './Fields.jsx'
 import { ClosedPanel, FailPanel, HelpNumbers, WhatsAppBox } from './Panels.jsx'
@@ -228,6 +229,7 @@ export default function ProposalForm() {
             onChange={(e) => { setCode(e.target.value); clearServer('code') }} onBlur={() => touch('code')} />
         </Field>
       </div>
+      <DownloadLine text={t.templateLine} files={[ppPage.template]} className="-mb-4" />
       <Field id={fieldId('proposal')} label={t.proposal.label} error={errFor('proposal')} hint={t.proposal.hint}>
         <FileBox id={fieldId('proposal')} error={errFor('proposal')} accept=".pdf,application/pdf" file={file && file.file} chooseText={ppForm.choose} changeText={ppForm.change}
           onPick={async (f) => { setFile({ file: f, ok: await looksLikePdf(f) }); touch('proposal'); clearServer('proposal') }} />

@@ -9,6 +9,7 @@ import WhatsAppIcon from '../ui/WhatsAppIcon.jsx'
 import RegisterCallout from '../ui/RegisterCallout.jsx'
 import VenueLink from '../ui/VenueLink.jsx'
 import AwarenessNote from '../ui/AwarenessNote.jsx'
+import { DownloadButton } from '../ui/Downloads.jsx'
 
 const wrap = 'max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col relative z-10'
 const secPad = 'w-full py-16 lg:py-[140px] text-heading relative overflow-hidden'
@@ -52,9 +53,6 @@ export function PpHero() {
         <div style={style('32px', '1s', '0.7s')} className="hero-in flex flex-wrap items-center gap-3 sm:gap-6">
           <Button href={c.registerCta.href} disabled={c.registerCta.disabled}>{c.registerCta.label}</Button>
           {c.submitCta.show && <Button href={c.submitCta.href} variant="ghost">{c.submitCta.label}</Button>}
-          {c.booklet.show && (
-            <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
-          )}
         </div>
         <p style={style('32px', '1s', '0.78s')} className="hero-in font-body text-sm text-body mt-6 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#25D366]/50 bg-[#25D366]/15 text-[#25D366]" aria-hidden="true">
@@ -74,6 +72,31 @@ export function PpCallout() {
     <section aria-label="Register now" className="w-full pb-10 lg:pb-14 bg-page/60 relative z-10">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
         <RegisterCallout />
+      </div>
+    </section>
+  )
+}
+
+// Booklet and proposal template downloads, right after the callout.
+export function PpResources() {
+  const s = c.resources
+  const files = [c.booklet, c.template].filter((f) => f.show)
+  if (!files.length) return null
+  return (
+    <section id="resources" className="w-full pb-10 lg:pb-14 bg-page/60 relative z-10 text-heading">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">
+        <div data-reveal="rise" className="rounded-2xl frosted-glass p-6 lg:p-8">
+          <span className="font-body text-xs font-medium uppercase tracking-[0.16em] text-gold">{s.tag}</span>
+          <h2 className="font-headline font-medium text-3xl sm:text-4xl text-heading mt-1 mb-6">{s.before} <span className="gold-gradient">{s.gold}</span></h2>
+          <ul className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {files.map((f) => (
+              <li key={f.href} className="flex flex-col items-start gap-3">
+                <DownloadButton file={f} />
+                <p className="font-body font-light text-[15px] leading-[1.6] text-body">{f.description}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
@@ -251,9 +274,6 @@ export function PpCta() {
         <div className="mb-8 lg:mb-10"><SectionHeading align="center" tag={s.tag} before={s.before} gold={s.gold} after={s.after} sub={s.note} /></div>
         <div data-reveal="rise" className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
           <Button href={c.registerCta.href} disabled={c.registerCta.disabled}>{c.registerCta.label}</Button>
-          {c.booklet.show && (
-            <Button href={c.booklet.href} variant="ghost" target="_blank" rel="noopener noreferrer">{c.booklet.label}</Button>
-          )}
         </div>
       </div>
     </section>

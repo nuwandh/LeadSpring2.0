@@ -9,6 +9,19 @@ import { Field, TextInput, FileBox, fieldId, labelCls, inputCls } from './Fields
 import { UploadPanel, SuccessPanel, FailPanel, ClosedPanel, HelpNumbers } from './Panels.jsx'
 
 const CLOSES_MS = Date.parse(submissionsCloseAt)
+
+// The consent sentence, with the word "booklet" as a download link.
+function ConsentText() {
+  const [before, after] = t.consent.split('booklet')
+  if (!ppPage.booklet.show) return t.consent
+  return (
+    <>
+      {before}
+      <a href={ppPage.booklet.href} download className="text-gold underline underline-offset-4">booklet</a>
+      {after}
+    </>
+  )
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const submitCls =
   'inline-flex items-center justify-center rounded-full min-h-12 w-full sm:w-auto px-10 py-4 font-body text-sm font-semibold tracking-[0.05em] bg-cta text-page transition-all duration-200 hover:scale-105 hover:bg-[#ffaa3b] active:scale-[0.98] shadow-[0_0_32px_rgba(245,154,31,0.35)]'
@@ -549,8 +562,9 @@ export default function PitchPerfectForm() {
             aria-describedby={errFor('consent') ? `${fieldId('consent')}-err pp-consent-rules` : 'pp-consent-rules'}
             className="mt-1 h-5 w-5 shrink-0 accent-[#7B5CFA]"
           />
-          <span className="font-body text-[15px] leading-[1.6] text-heading">{t.consent}</span>
+          <span className="font-body text-[15px] leading-[1.6] text-heading"><ConsentText /></span>
         </label>
+        <p className="font-body text-sm leading-[1.6] text-body pl-8">{t.dataNote}</p>
         <div className="pl-8 rounded-xl">
           <p className="font-body text-xs font-medium uppercase tracking-[0.14em] text-gold mb-2">{t.consentRulesTitle}</p>
           <ul id="pp-consent-rules" className="flex flex-col gap-1.5 list-disc pl-5 marker:text-gold font-body text-sm leading-[1.6] text-body">
@@ -562,14 +576,6 @@ export default function PitchPerfectForm() {
           <a href={ppPage.register.rulesLink.href} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4">
             {t.rulesPage}<span className="sr-only"> (opens in a new tab)</span>
           </a>
-          {ppPage.booklet.show && (
-            <>
-              {' · '}
-              <a href={ppPage.booklet.href} target="_blank" rel="noopener noreferrer" className="text-gold underline underline-offset-4">
-                Booklet (PDF)<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </>
-          )}
         </p>
         {errFor('consent') && <p id={`${fieldId('consent')}-err`} className="font-body text-sm text-[#ff9b9b]">{errFor('consent')}</p>}
       </div>

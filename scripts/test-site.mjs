@@ -3,7 +3,7 @@
 //  - every internal link in the content files goes to a real page, a real file, or a real section id
 //  - one shared header and footer; every page uses the shared layout
 //  - no text promises an email or self-editing; the browser deadline equals the server default
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { event } from '../src/content/event.js'
 import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/event.js'
 import { ppPage, ppForm, ppSubmitPage, proposalPortalOpen, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
@@ -44,10 +44,12 @@ add('hero primary', hero.primaryCta.href); add('hero secondary', hero.secondaryC
 footer.links.forEach((l) => add(`footer ${l.label}`, l.href))
 homeCards.items.filter((c) => c.cta).forEach((c) => add(`card ${c.title}`, c.cta.href))
 add('pp register button', ppPage.registerCta.href); add('rules link', ppPage.register.rulesLink.href)
+const ppSections = read('src/components/pitchperfect/Sections.jsx')
 for (const [label, href] of hrefs) {
   const [path, hash] = href.split('#')
   const known = routes.includes(path || '/')
-  check(`${label} -> ${href}`, known && (!hash || (path === '/' || path === '') && homeIds.has(hash)), known ? `(no section id "${hash}" on the home page)` : '(unknown page)')
+  const anchored = !hash || ((path === '/' || path === '') && homeIds.has(hash)) || (path === '/pitch-perfect' && ppSections.includes(`id="${hash}"`))
+  check(`${label} -> ${href}`, known && anchored, known ? `(no section id "${hash}" on that page)` : '(unknown page)')
 }
 const bookletFile = existsSync(new URL('../public' + ppPage.booklet.href, import.meta.url))
 check(`booklet button (${ppPage.booklet.show ? 'shown' : 'hidden'}) matches the file (${bookletFile ? 'exists' : 'missing'}) when built`, ppPage.booklet.show === false || bookletFile, 'the button is on but the file is missing')
@@ -70,7 +72,7 @@ check('never on /pitch-perfect/register or /pitch-perfect/submit', /"\/pitch-per
 check('tap or key skips it, with a 1.7 s fail-safe', /pointerdown/.test(indexHtml) && /keydown/.test(indexHtml) && /setTimeout\(end,\s*1700\)/.test(indexHtml))
 check('uses the existing logo file, no new image or outside script', /src="\/images\/leadspring-logo\.svg"/.test(indexHtml) && !/<script[^>]+src="https?:/.test(indexHtml))
 
-console.log('\nDiscover Track teaser, venue link, booklet')
+console.log('\nDiscover Track teaser, venue link, downloads')
 const dt = homeCards.items.find((i) => i.title === 'Discover Track')
 check('Discover Track is the 3rd home card, after the other two', homeCards.items.length === 3 && homeCards.items[2] === dt)
 check('teaser text and label are exactly as agreed', dt && dt.label === 'Coming soon' && dt.text === 'Something new is on the way. Stay tuned.')
@@ -86,11 +88,22 @@ check('venue name is "SLIIT Malabe Campus"', venue.name === 'SLIIT Malabe Campus
 const vl = read('src/components/ui/VenueLink.jsx')
 check('venue link opens in a new tab with noopener noreferrer, no embedded map', /target="_blank"/.test(vl) && /rel="noopener noreferrer"/.test(vl) && !/<iframe/.test(vl))
 check('venue is shown through VenueLink (hero + timeline), not as plain text', (read('src/components/pitchperfect/Sections.jsx').match(/<VenueLink/g) || []).length === 2 && !/SLIIT Malabe/.test(read('src/content/pitchperfect.js')))
-check('booklet.show is false', ppPage.booklet.show === false)
-check('no booklet PDF in public/', !existsSync(new URL('../public/PitchPerfect_Round01_Booklet.pdf', import.meta.url)))
-check('consent no longer mentions a booklet; rules are on the Pitch Perfect page', !/booklet/i.test(ppForm.consent) && /competition rules on the Pitch Perfect page/.test(ppForm.consent))
-const bookletText = ['src/content/event.js', 'src/content/faq.js', 'src/content/schedule.js', 'src/content/contacts.js'].filter((f) => /booklet/i.test(read(f)))
-check('no other page text mentions the booklet', bookletText.length === 0, bookletText.join(','))
+const downloads = [ppPage.booklet, ppPage.template]
+for (const f of downloads) {
+  const url = new URL('../public' + f.href, import.meta.url)
+  const size = existsSync(url) ? `${(statSync(url).size / 1048576).toFixed(1)} MB` : 'missing'
+  check(`${f.label}: shown, file exists, type and size are right (${f.type}, ${f.size})`, f.show === true && size === f.size && f.href.endsWith('.' + f.type.toLowerCase()), `(file is ${size})`)
+  check(`${f.label}: path is written once`, srcFiles.filter((x) => read(x).includes(f.href)).join() === 'src/content/pitchperfect.js')
+}
+const dl = read('src/components/ui/Downloads.jsx')
+check('download buttons are outlined, have a file icon and the download attribute', /variant="ghost" download/.test(dl) && /<FileIcon \/>/.test(dl) && /<a href=\{f\.href\} download/.test(dl))
+check('Resources block follows the callout on /pitch-perfect', /<PpCallout \/>\s*<PpResources \/>/.test(read('src/components/pages/PitchPerfectPage.jsx')))
+check('register and submit pages link to the downloads', /DownloadLine text=\{r\.downloadsLine\}/.test(read('src/components/pages/RegisterPage.jsx')) && ppPage.register.downloadsLine === 'Read the booklet before you register.' && /DownloadLine text=\{t\.templateLine\}/.test(read('src/components/registration/ProposalForm.jsx')))
+check('Events menu has "Booklet & template" -> /pitch-perfect#resources', nav.find((n) => n.children).children.some((c) => c.label === 'Booklet & template' && c.href === '/pitch-perfect#resources'))
+check('FAQ answers where to find the booklet and template, with both links', ppPage.faq.items.some((i) => i.q === 'Where can I find the booklet and template?' && i.files.length === 2))
+check('consent wording is exact and "booklet" is a download link; data-use note is kept', ppForm.consent === 'I have read the booklet and agree to the competition rules' && /store your details and files/.test(ppForm.dataNote) && /href=\{ppPage\.booklet\.href\} download[^>]*>booklet</.test(read('src/components/registration/PitchPerfectForm.jsx')))
+check('timeline has the six agreed dates', ppPage.timeline.items.map((i) => i.date).join() === '17 Dec 2026,8 Jan 2027,10 Jan 2027,11 Jan 2027,16 Jan 2027,23 Jan 2027')
+check('deadline is 10 January 2027, 23:59:59 Sri Lanka time', submissionsCloseAt === '2027-01-10T23:59:59+05:30')
 
 console.log('\nProposal only, pitching competition, registration rules')
 const textFiles = [...walk('src'), ...walk('api'), ...walk('apps-script'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|gs|json)$/.test(f))
@@ -107,16 +120,16 @@ const allRules = [
   /Each team can register only once/i,
   /Team members and team details are locked after you register/i,
   /Use the proposal page with your team ID and secret code to submit or replace your proposal until the deadline\. Lost your code\? Contact the Program Co-Leads/i,
-  /For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 1 January 2027/i,
+  /For emergencies, such as illness or a member being unable to take part, send a written request with supporting proof to the Program Co-Leads by 8 January 2027/i,
 ]
 const rulesList = registrationRules.join(' | ')
 check('the 4 registration rules are written once, exactly as agreed', registrationRules.length === 4 && allRules.every((re, i) => re.test(registrationRules[i])), rulesList)
 const usesRules = (f) => /registrationRules/.test(read(f))
 check('rules shown on the register page', usesRules('src/components/pages/RegisterPage.jsx'))
-check('rules shown beside the consent checkbox', usesRules('src/components/registration/PitchPerfectForm.jsx') && /registration rules/i.test(ppForm.consent))
-check('success screen has the 4 "Please remember" points', ppForm.success.remember.length === 4 && /Lost your code\? Contact the Program Co-Leads/.test(ppForm.success.remember[2]) && /by 1 January 2027/.test(ppForm.success.remember[3]) && /ppForm|t\.success/.test(read('src/components/registration/Panels.jsx')))
+check('rules shown beside the consent checkbox', usesRules('src/components/registration/PitchPerfectForm.jsx') && /registration rules/i.test(ppForm.dataNote))
+check('success screen has the 4 "Please remember" points', ppForm.success.remember.length === 4 && /Lost your code\? Contact the Program Co-Leads/.test(ppForm.success.remember[2]) && /by 8 January 2027/.test(ppForm.success.remember[3]) && /ppForm|t\.success/.test(read('src/components/registration/Panels.jsx')))
 const faqText = JSON.stringify(ppPage.faq.items)
-check('FAQ answers the 4 rules', /can register only once/i.test(faqText) && /locked after you register/i.test(faqText) && /Can I replace my proposal/.test(faqText) && /team ID and secret code/i.test(faqText) && /Lost your code\? Contact the Program Co-Leads/i.test(faqText) && /supporting proof to the Program Co-Leads by 1 January 2027/i.test(faqText))
+check('FAQ answers the 4 rules', /can register only once/i.test(faqText) && /locked after you register/i.test(faqText) && /Can I replace my proposal/.test(faqText) && /team ID and secret code/i.test(faqText) && /Lost your code\? Contact the Program Co-Leads/i.test(faqText) && /supporting proof to the Program Co-Leads by 8 January 2027/i.test(faqText))
 check('no text still says a submission or details can be changed by the team', !/change (my|your|our) (submission|details)|edit your submission|Change my details/i.test(JSON.stringify({ ppPage, ppForm }) + read('src/components/registration/PitchPerfectForm.jsx')))
 
 console.log('\nUniversity drop-down')
@@ -130,8 +143,8 @@ const w2 = schedule.find((w) => w.n === '02')
 check('Webinar 02 date is 21 Dec 2026', w2.date === '21 Dec 2026', w2.date)
 check('Webinar 02 closes at 19:00 on 21 Dec (same time as before)', w2.closesAt === '2026-12-21T19:00:00+05:30', w2.closesAt)
 check('Webinar 02 is still open before that moment and closed from it', webinarStatus(w2, new Date('2026-12-21T18:59:59+05:30').getTime()) !== 'closed' && webinarStatus(w2, new Date('2026-12-21T19:00:00+05:30').getTime()) === 'closed' && webinarStatus(w2, new Date('2026-12-17T20:00:00+05:30').getTime()) !== 'closed')
-const old17 = [...walk('src'), ...walk('api'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|json)$/.test(f)).filter((f) => /\b17 Dec|December 17|Dec 17|2026-12-17/.test(read(f)))
-check('the old date (17 Dec) appears nowhere in the site', old17.length === 0, old17.join(','))
+const oldDates = [...walk('src'), ...walk('api'), ...walk('apps-script'), 'index.html', '.env.example'].filter((f) => /\b(14|25|27|28) Dec|\b[13] Jan(uary)? 2027|\b8 Jan(uary)? 2027[^\n]*Top 10|2026-12-27|2027-01-03/.test(read(f)))
+check('no old Pitch Perfect date is left in the site, API or Apps Script', oldDates.length === 0, oldDates.join(','))
 const sharkHits = [...walk('src'), ...walk('api'), ...walk('apps-script'), 'index.html', 'README.md'].filter((f) => /\.(jsx?|html|md|gs|json|css)$/.test(f)).filter((f) => /shark|\btank\b/i.test(read(f)))
 check('no "shark" or "tank" anywhere in the site, API or Apps Script', sharkHits.length === 0, sharkHits.join(','))
 check('Pitch Perfect is described as a pitching competition', /pitching competition/.test(homeCards.items.find((i) => i.title === 'Pitch Perfect').text))
@@ -169,7 +182,7 @@ check('API forwards the prototype fields', /prototypeType/.test(read('api/pp/sta
 check('new sheet columns are appended at the END of the header list (older columns never move)', /'Prototype Type', 'Prototype Details',[^\n]*\n\s*'Proposal Status', 'Proposal Submitted At', 'Code Hash', 'Failed Attempts', 'Locked Until'[^\n]*\n\]/.test(read('apps-script/Code.gs')) && /'Folder ID', 'Proposal File ID', 'Confirmation Email'/.test(read('apps-script/Code.gs')))
 check('proposal: 12 to 15 pages, A4, English, 20 MB, 6 sections', /12 to 15/.test(ppAll) && /A4/.test(ppAll) && /English/.test(ppAll) && /20 MB/.test(ppAll) && ppPage.submit.proposal.length === 6)
 check('no code counts PDF pages (page limit is text only)', !/page ?count|numPages|pdf-lib|pdfjs/i.test(read('src/lib/validation.js') + formSrc + read('api/pp/start.js') + read('apps-script/Code.gs')))
-check('deadline is shown as 3 January 2027 with no time', /3 January 2027/.test(ppAll) && !/11:59|23:59/.test(ppAll))
+check('deadline is shown as 10 January 2027 with no time', /10 January 2027/.test(ppAll) && !/11:59|23:59/.test(ppAll))
 check('webinar 02 is Beyond Checkmate (From Idea to Enterprise), 21 Dec 2026, 7:00 PM to 8:30 PM', schedule[1].name === 'Beyond Checkmate (From Idea to Enterprise)' && schedule[1].date === '21 Dec 2026' && schedule[1].time === '7:00 PM to 8:30 PM')
 check('webinars page tagline is "Forge: Make Your Move, Shape Your Future" and appears nowhere else', webinarsPage.tagline === 'Forge: Make Your Move, Shape Your Future' && !/Forge: Make/.test(JSON.stringify({ homeCards, ppPage, hero, ppForm })))
 const wt = ppPage.judging.criteria
@@ -193,7 +206,7 @@ check('the submit page says "Proposal submissions open soon" while the switch is
 check('the proposal page asks for Team ID, Secret code, one PDF and Turnstile', /teamId/.test(read('src/components/registration/ProposalForm.jsx')) && /code/.test(read('src/components/registration/ProposalForm.jsx')) && /TurnstileWidget/.test(read('src/components/registration/ProposalForm.jsx')) && /accept="\.pdf/.test(read('src/components/registration/ProposalForm.jsx')))
 check('wrong team ID or code says exactly "Team ID or code is incorrect" (never reveals if the team exists)', /^Team ID or code is incorrect\./.test(ppSubmitPage.msg.denied) && !/exist|not found|locked for this team/i.test(ppSubmitPage.msg.denied))
 check('success screen: screenshot line and "cannot show it again" are inside the code box; both buttons go to /pitch-perfect/submit', ppForm.successCode.shot === 'Take a screenshot now.' && /We cannot show it again\./.test(ppForm.successCode.warn) && !('linkNote' in ppForm.successCode) && !('shot' in ppForm.success) && (read('src/components/registration/Panels.jsx').match(/href="\/pitch-perfect\/submit"/g) || []).length === 2)
-check('success screen next-step and proposal-received texts are exactly as agreed', ppForm.successCode.next.none.join('') === 'You registered without a proposal. Submit it before 3 January 2027 using your team ID and secret code.' && ppForm.successCode.next.failed.join('') === 'Your proposal upload did not finish. You are registered, so submit it before 3 January 2027 using your team ID and secret code.' && ppForm.successCode.next.button === 'Submit your proposal now' && ppForm.successCode.received.button === 'Replace proposal' && ppForm.successCode.received.text.join('') === 'Your proposal is saved. You can replace it with a new PDF until 3 January 2027, using your team ID and secret code.')
+check('success screen next-step and proposal-received texts are exactly as agreed', ppForm.successCode.next.none.join('') === 'You registered without a proposal. Submit it before 10 January 2027 using your team ID and secret code.' && ppForm.successCode.next.failed.join('') === 'Your proposal upload did not finish. You are registered, so submit it before 10 January 2027 using your team ID and secret code.' && ppForm.successCode.next.button === 'Submit your proposal now' && ppForm.successCode.received.button === 'Replace proposal' && ppForm.successCode.received.text.join('') === 'Your proposal is saved. You can replace it with a new PDF until 10 January 2027, using your team ID and secret code.')
 check('code is never put in a URL, storage or a log', !/localStorage|sessionStorage|location\.(search|hash)|\?code=|searchParams/.test(read('src/components/registration/ProposalForm.jsx') + read('src/components/registration/Panels.jsx') + read('src/components/registration/PitchPerfectForm.jsx')) && !/console\.(log|error|warn)\([^)]*(code|hash)/i.test(read('api/pp/complete.js') + read('api/pp/proposal-start.js') + read('api/pp/proposal-complete.js') + read('api/_lib/pp.js')))
 check('only a keyed hash is stored: the API hashes with SIGNING_SECRET, Apps Script never writes the plain code', /createHmac\('sha256', process\.env\.SIGNING_SECRET\)/.test(read('api/_lib/pp.js')) && !/setValue\(code\)|\['Code'\]/.test(read('apps-script/Code.gs')))
 check('Apps Script locks after 5 wrong codes for 30 minutes and compares in constant time', /MAX_WRONG_CODES = 5/.test(read('apps-script/Code.gs')) && /LOCK_MINUTES = 30/.test(read('apps-script/Code.gs')) && /safeEqual_\(stored, codeHash\)/.test(read('apps-script/Code.gs')))
@@ -206,7 +219,7 @@ if (existsSync(new URL('../dist', import.meta.url))) {
 }
 
 
-// ---- WhatsApp group (added with the 3 Jan 2027 deadline) ----
+// ---- WhatsApp group (added with a deadline extension) ----
 {
   const { whatsappGroupUrl } = await import('../src/content/event.js')
   const { ppWhatsApp } = await import('../src/content/pitchperfect.js')
@@ -225,10 +238,10 @@ if (existsSync(new URL('../dist', import.meta.url))) {
   const { ppCallout } = await import('../src/content/pitchperfect.js')
   const { contacts } = await import('../src/content/contacts.js')
   const cal = read('src/components/ui/RegisterCallout.jsx')
-  check('callout text is exactly as agreed', ppCallout.tag === 'Proposal not ready yet?' && ppCallout.title === 'Register your team now' && ppCallout.button === 'Register your team' && ppCallout.steps[0].text === 'Interested? Secure your spot now. You can upload your proposal later, before 3 January 2027, using your team ID and secret code.' && ppCallout.steps[1].button === 'Join WhatsApp group' && ppCallout.steps[2].text === 'Questions? Contact the Program Co-Leads.')
+  check('callout text is exactly as agreed', ppCallout.tag === 'Proposal not ready yet?' && ppCallout.title === 'Register your team now' && ppCallout.button === 'Register your team' && ppCallout.steps[0].text === 'Interested? Secure your spot now. You can upload your proposal later, before 10 January 2027, using your team ID and secret code.' && ppCallout.steps[1].button === 'Join WhatsApp group' && ppCallout.steps[2].text === 'Questions? Contact the Program Co-Leads.')
   check('callout takes the WhatsApp link and Co-Lead numbers from content (no numbers typed in the component)', /whatsappGroupUrl/.test(cal) && /contacts\.filter/.test(cal) && !/\+94|chat\.whatsapp/.test(cal) && contacts.filter((c) => c.role === 'Program Co-Lead').length === 2)
   check('callout button and step 1 text are hidden when registrationOpen is false; one filled button only', /registrationOpen && \(\s*<div/.test(cal) && /\{registrationOpen && <p/.test(cal) && (cal.match(/<Button /g) || []).length === 1)
-  check('callout is on /pitch-perfect (after the hero), the home page (own section) and the register page note', /<PpHero \/>\s*<PpCallout \/>/.test(read('src/components/pages/PitchPerfectPage.jsx')) && /<EventCards \/>\s*<HomeCallout \/>/.test(read('src/components/pages/HomePage.jsx')) && /ppCallout\.registerNote/.test(read('src/components/pages/RegisterPage.jsx')) && ppCallout.registerNote === 'No proposal yet? You can still register now and upload it later, before 3 January 2027.')
+  check('callout is on /pitch-perfect (after the hero), the home page (own section) and the register page note', /<PpHero \/>\s*<PpCallout \/>/.test(read('src/components/pages/PitchPerfectPage.jsx')) && /<EventCards \/>\s*<HomeCallout \/>/.test(read('src/components/pages/HomePage.jsx')) && /ppCallout\.registerNote/.test(read('src/components/pages/RegisterPage.jsx')) && ppCallout.registerNote === 'No proposal yet? You can still register now and upload it later, before 10 January 2027.')
   check('register page checklist no longer repeats the "submit later" line', !ppPage.register.before_items.some((t) => /submit it later|later on the proposal page/i.test(t)))
 }
 

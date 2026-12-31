@@ -223,19 +223,19 @@ r = await post('/api/pp/start', valid())
 check('an unreadable PP_DEADLINE closes start (fail closed)', is(r, 403, 'closed'), show(r))
 r = await post('/api/pp/complete', { token })
 check('an unreadable PP_DEADLINE closes complete (fail closed)', is(r, 403, 'closed'), show(r))
-// The built-in deadline (no PP_DEADLINE): 3 January 2027, 23:59:59 Sri Lanka time. Date.now is faked only around these calls.
+// The built-in deadline (no PP_DEADLINE): 10 January 2027, 23:59:59 Sri Lanka time. Date.now is faked only around these calls.
 setEnv()
 const realNow = Date.now
 const atClock = async (iso, fn) => { Date.now = () => Date.parse(iso); try { return await fn() } finally { Date.now = realNow } }
 const notClosed = (x) => x.json && x.json.code !== 'closed'
-r = await atClock('2027-01-03T23:50:00+05:30', () => post('/api/pp/start', valid()))
-check('start on 3 Jan 2027 (before 23:59:59) is accepted', notClosed(r), show(r))
-r = await atClock('2027-01-04T00:00:01+05:30', () => post('/api/pp/start', valid()))
-check('start just after the 3 Jan 2027 deadline is refused', is(r, 403, 'closed'), show(r))
-r = await atClock('2027-01-04T00:10:00+05:30', () => post('/api/pp/complete', { token: mkToken(Date.parse('2027-01-03T23:30:00+05:30'), Date.parse('2027-01-04T01:00:00+05:30')) }))
-check('complete 10 min after 3 Jan 2027 with a token issued before it is accepted (30-minute grace)', notClosed(r) && r.json.code !== 'invalid', show(r))
-r = await atClock('2027-01-04T00:40:00+05:30', () => post('/api/pp/complete', { token: mkToken(Date.parse('2027-01-03T23:30:00+05:30'), Date.parse('2027-01-04T01:00:00+05:30')) }))
-check('complete 40 min after 3 Jan 2027 is refused', is(r, 403, 'closed'), show(r))
+r = await atClock('2027-01-10T23:50:00+05:30', () => post('/api/pp/start', valid()))
+check('start on 10 Jan 2027 (before 23:59:59) is accepted', notClosed(r), show(r))
+r = await atClock('2027-01-11T00:00:01+05:30', () => post('/api/pp/start', valid()))
+check('start just after the 10 Jan 2027 deadline is refused', is(r, 403, 'closed'), show(r))
+r = await atClock('2027-01-11T00:10:00+05:30', () => post('/api/pp/complete', { token: mkToken(Date.parse('2027-01-10T23:30:00+05:30'), Date.parse('2027-01-11T01:00:00+05:30')) }))
+check('complete 10 min after 10 Jan 2027 with a token issued before it is accepted (30-minute grace)', notClosed(r) && r.json.code !== 'invalid', show(r))
+r = await atClock('2027-01-11T00:40:00+05:30', () => post('/api/pp/complete', { token: mkToken(Date.parse('2027-01-10T23:30:00+05:30'), Date.parse('2027-01-11T01:00:00+05:30')) }))
+check('complete 40 min after 10 Jan 2027 is refused', is(r, 403, 'closed'), show(r))
 setEnv()
 r = await post('/api/pp/complete', { token: 'garbage' })
 check('complete with a garbage token is refused', is(r, 400, 'invalid'), show(r))
@@ -488,6 +488,20 @@ console.log('\nWhole flow: Vercel handlers -> apps-script/Code.gs (running on an
   check('proposal-complete 31 min after the deadline is refused', is(await post('/api/pp/proposal-complete', { token: goodTok }), 403, 'closed'))
   setEnv({ ...simEnv, PP_DEADLINE: 'not a date' })
   check('an unreadable PP_DEADLINE closes the proposal page (fail closed)', is(await sub(t1.id, t1.code), 403, 'closed'))
+  // The built-in deadline on the proposal page (no PP_DEADLINE): accepted on 10 Jan 2027, refused after it.
+  setEnv(simEnv)
+  delete process.env.PP_DEADLINE
+  const clock = Date.now
+  const at = async (iso, fn) => { Date.now = () => Date.parse(iso); try { return await fn() } finally { Date.now = clock } }
+  const dayTok = () => signToken({ v: 1, k: 'proposal', tid: t1.id, iat: Date.parse('2027-01-10T23:30:00+05:30'), exp: Date.parse('2027-01-11T01:00:00+05:30'), size: 7000 })
+  r = await at('2027-01-10T23:50:00+05:30', () => sub(t1.id, t1.code))
+  check('proposal-start on 10 Jan 2027 is not closed', r.json.code !== 'closed', show(r))
+  r = await at('2027-01-11T00:00:01+05:30', () => sub(t1.id, t1.code))
+  check('proposal-start just after 10 Jan 2027 is refused', is(r, 403, 'closed'), show(r))
+  r = await at('2027-01-11T00:10:00+05:30', () => post('/api/pp/proposal-complete', { token: dayTok() }))
+  check('proposal-complete 10 min after 10 Jan 2027 is not closed (30-minute grace)', r.json.code !== 'closed' && r.json.code !== 'invalid', show(r))
+  r = await at('2027-01-11T00:40:00+05:30', () => post('/api/pp/proposal-complete', { token: dayTok() }))
+  check('proposal-complete 40 min after 10 Jan 2027 is refused', is(r, 403, 'closed'), show(r))
   setEnv({ ...simEnv, SIGNING_SECRET: 'short' })
   check('a weak SIGNING_SECRET fails closed on the proposal page', is(await sub(t1.id, t1.code), 503, 'unconfigured'))
   setEnv(simEnv)
