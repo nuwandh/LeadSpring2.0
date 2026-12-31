@@ -91,7 +91,7 @@ function EventsMenu({ item }) {
               href={c.href}
               aria-current={c.href === here() ? 'page' : undefined}
               onClick={() => setOpen(false)}
-              className="block rounded-xl px-4 py-3 font-body text-[15px] tracking-[0.03em] text-heading hover:bg-violet/15 hover:text-gold focus-visible:bg-violet/15 focus-visible:text-gold transition-colors"
+              className={`block rounded-xl font-body tracking-[0.03em] hover:bg-violet/15 hover:text-gold focus-visible:bg-violet/15 focus-visible:text-gold transition-colors ${c.sub ? 'ml-4 border-l border-violet/30 rounded-l-none px-4 py-2 text-[13px] text-body' : 'px-4 py-3 text-[15px] text-heading'}`}
             >
               {c.label}
             </a>

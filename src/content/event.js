@@ -27,10 +27,11 @@ export const nav = [
   {
     label: 'Events',
     children: [
+      // `sub: true` = a Pitch Perfect page or section, shown smaller and indented under it.
       { label: 'Webinar Series', href: '/webinars' },
       { label: 'Pitch Perfect', href: '/pitch-perfect' },
-      ...(ppPage.booklet.show || ppPage.template.show ? [{ label: 'Booklet & template', href: '/pitch-perfect#resources' }] : []),
-      ...(proposalPortalOpen ? [{ label: 'Submit Proposal', href: '/pitch-perfect/submit' }] : []), // only while the proposal page is open
+      ...(proposalPortalOpen ? [{ label: 'Submit proposal', href: '/pitch-perfect/submit', sub: true }] : []), // only while the proposal page is open
+      ...(ppPage.booklet.show || ppPage.template.show ? [{ label: 'Booklet & template', href: '/pitch-perfect#resources', sub: true }] : []),
       { label: 'Discover Track (Coming soon)', disabled: true }, // teaser only: no page, no link
     ],
   },

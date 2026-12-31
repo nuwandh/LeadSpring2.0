@@ -26,7 +26,7 @@ export default function MobileNav({ open, links, cta, onClose }) {
                     {c.disabled ? (
                       <span aria-disabled="true" className="block py-3 pl-4 font-headline text-2xl text-body/55 cursor-not-allowed select-none">{c.label}</span>
                     ) : (
-                      <a href={c.href} onClick={onClose} className="block py-3 pl-4 font-headline text-2xl text-heading hover:text-gold transition-colors">
+                      <a href={c.href} onClick={onClose} className={`block hover:text-gold transition-colors ${c.sub ? 'ml-4 border-l border-violet/30 py-3 pl-4 font-body text-base text-body' : 'py-3 pl-4 font-headline text-2xl text-heading'}`}>
                         {c.label}
                       </a>
                     )}
