@@ -9,6 +9,7 @@ import WhatsAppIcon from '../ui/WhatsAppIcon.jsx'
 import RegisterCallout from '../ui/RegisterCallout.jsx'
 import VenueLink from '../ui/VenueLink.jsx'
 import AwarenessNote from '../ui/AwarenessNote.jsx'
+import { awareness } from '../../content/awareness.js'
 import { DownloadButton } from '../ui/Downloads.jsx'
 
 const wrap = 'max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16 flex flex-col relative z-10'
@@ -104,6 +105,7 @@ export function PpResources() {
 
 // Small announcement between the hero and the key dates (text from src/content/awareness.js).
 export function PpAwareness() {
+  if (!awareness.show) return null
   return (
     <section aria-label="Announcement" className="w-full pb-10 lg:pb-14 bg-page/60 relative z-10">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-16">

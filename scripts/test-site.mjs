@@ -3,7 +3,7 @@
 //  - every internal link in the content files goes to a real page, a real file, or a real section id
 //  - one shared header and footer; every page uses the shared layout
 //  - no text promises an email or self-editing; the browser deadline equals the server default
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { event } from '../src/content/event.js'
 import { nav, navCta, hero, footer, homeCards, venue } from '../src/content/event.js'
 import { ppPage, ppForm, ppSubmitPage, proposalPortalOpen, submissionsCloseAt, registrationOpen, registrationRules } from '../src/content/pitchperfect.js'
@@ -91,8 +91,7 @@ check('venue is shown through VenueLink (hero + timeline), not as plain text', (
 const downloads = [ppPage.booklet, ppPage.template]
 for (const f of downloads) {
   const url = new URL('../public' + f.href, import.meta.url)
-  const size = existsSync(url) ? `${(statSync(url).size / 1048576).toFixed(1)} MB` : 'missing'
-  check(`${f.label}: shown, file exists, type and size are right (${f.type}, ${f.size})`, f.show === true && size === f.size && f.href.endsWith('.' + f.type.toLowerCase()), `(file is ${size})`)
+  check(`${f.label}: shown, file exists, type is right (${f.type})`, f.show === true && existsSync(url) && f.href.endsWith('.' + f.type.toLowerCase()) && !('size' in f))
   check(`${f.label}: path is written once`, srcFiles.filter((x) => read(x).includes(f.href)).join() === 'src/content/pitchperfect.js')
 }
 const dl = read('src/components/ui/Downloads.jsx')

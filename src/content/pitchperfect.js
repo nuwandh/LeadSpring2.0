@@ -3,23 +3,21 @@
 
 // ---- /pitch-perfect page ----
 // Downloads (files in public/downloads/). Each path is written once, here. `show: false` hides that file everywhere.
-// After replacing a file, update `type` and `size` too (npm run test:site checks them).
+// After replacing a file with another format, update `type` too (npm run test:site checks it).
 const booklet = {
   show: true,
   label: 'Download booklet',
   short: 'Booklet',
   href: '/downloads/pitch-perfect-booklet.pdf',
   type: 'PDF',
-  size: '3.2 MB',
   description: 'Rules, dates, judging and proposal guidance for Round 01.',
 }
 const template = {
   show: true,
   label: 'Download proposal template',
   short: 'Proposal template',
-  href: '/downloads/pitch-perfect-proposal-template.pdf',
-  type: 'PDF',
-  size: '2.1 MB',
+  href: '/downloads/pitch-perfect-proposal-template.docx',
+  type: 'DOCX',
   description: 'The suggested structure for your proposal.',
 }
 

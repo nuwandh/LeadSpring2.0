@@ -1,8 +1,8 @@
 import { ppPage } from '../../content/pitchperfect.js'
 import Button from './Button.jsx'
 
-// Booklet and proposal template downloads. Paths, type and size live in src/content/pitchperfect.js.
-const meta = (f) => `${f.type}, ${f.size}`
+// Booklet and proposal template downloads. Paths and file types live in src/content/pitchperfect.js.
+const meta = (f) => f.type
 const linkCls = 'text-gold underline underline-offset-4 decoration-gold/40 hover:decoration-gold transition-colors'
 
 function FileIcon() {
