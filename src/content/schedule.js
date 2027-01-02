@@ -28,8 +28,9 @@ export const schedule = [
     n: '03',
     name: 'Beyond the Board (Managing & Growing a Business)',
     description: 'Sustaining and expanding a business.',
-    date: 'To be announced',
+    date: '7 Jan 2027',
+    time: '7:00 PM to 8:30 PM',
     link: '',
-    closesAt: null,
+    closesAt: '2027-01-07T19:00:00+05:30',
   },
 ]
